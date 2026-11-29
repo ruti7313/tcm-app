@@ -305,6 +305,16 @@ figure.wide{grid-column:1/-1}
 .banner.ok{background:var(--green-soft)}
 .btn.sm{min-height:36px;padding:0 12px;margin-inline-start:6px}
 .welcome .set{max-width:560px}
+.edit-b{border:0;background:var(--fill);color:var(--tint);border-radius:8px;font-size:.75rem;padding:4px 10px;cursor:pointer;margin:4px 0}
+.edit-f{background:var(--tint-soft);border-radius:12px;padding:12px;margin:8px 0}.edit-f .ta{background:var(--card)}
+.adm .set{max-width:none}
+.adm-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.adm table{font-size:.875rem}.adm td,.adm th{vertical-align:top}
+.adm tr.off td{opacity:.55}
+.adm .tag{font-size:.6875rem;background:var(--tint-soft);color:var(--tint);border-radius:6px;padding:1px 6px}
+.adm-add{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}.adm-add .inp{flex:1 1 160px;margin:0}
+.ta{min-height:80px;padding:10px 14px;font:inherit}
+.adm-list{list-style:none;padding:0;margin:6px 0}.adm-list li{padding:6px 0;border-bottom:.5px solid var(--sep);font-size:.875rem}
 .ans ol,.ans ul,.more ol,.more ul{margin:6px 0;padding-inline-start:1.4em}
 .ans li,.more li{margin:3px 0;font-size:1.0625rem;line-height:1.7}
 .more p{font-size:1.0625rem;line-height:1.7}
@@ -403,7 +413,7 @@ function loginScreen(msg){
     try {
       const r = await api({ action: 'login', code });
       if (!r.ok) { st.textContent = r.error === 'bad-code' ? 'הקוד לא נמצא. כדאי לבדוק אותו מול מה שקיבלת.' : 'משהו השתבש. אפשר לנסות שוב.'; f.querySelector('button').disabled = false; return; }
-      localStorage.setItem(USER_KEY, JSON.stringify({ code, name: r.name }));
+      localStorage.setItem(USER_KEY, JSON.stringify({ code, name: r.name, admin: !!r.admin }));
       const merged = mergeProgress(readLocalProgress(), r.progress);
       await writeLocalProgress(merged);
       localStorage.setItem('tcm-dirty', '1');
@@ -498,7 +508,7 @@ window.__tcm = { getState: () => state, setState: s => { state = norm(s); save()
 
 /* ---------- sending progress to the server ---------- */
 let syncTimer = null, syncNote = '';
-const user = HAS_SERVER ? getUser() : null;
+let user = HAS_SERVER ? getUser() : null;
 function progSummary(){
   const T = totals(), chapters = {};
   ALL.forEach(c => { const s = score(c.num); if (s.k || s.u || state.learned[c.num]) chapters[c.num] = [s.k, s.u, s.total, state.learned[c.num] ? 1 : 0]; });
@@ -519,6 +529,8 @@ window.addEventListener('online', () => { if (localStorage.getItem('tcm-dirty'))
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && localStorage.getItem('tcm-dirty')) { clearTimeout(syncTimer); pushNow(); } });
 if (user && navigator.onLine) {
   api({ action: 'login', code: user.code }).then(r => {
+    if (r.ok && r.edits && setEdits(r.edits)) render(true);
+    if (r.ok) { if (!!r.admin !== !!user.admin) { user.admin = !!r.admin; localStorage.setItem(USER_KEY, JSON.stringify(user)); render(true); } if (r.latest && vnum(r.latest.version) > vnum(B.version)) window.dispatchEvent(new CustomEvent('tcm-remote-update', { detail: r.latest })); }
     if (!r.ok) { if (r.error === 'bad-code') { syncNote = 'הקוד שלך כבר לא פעיל. ההתקדמות נשמרת רק במכשיר.'; } return; }
     if (r.progress && (r.progress.t || 0) > (state.t || 0)) { state = norm(mergeProgress(state, r.progress)); try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} Store.saveProgress(state).catch(() => {}); render(true); }
     if (localStorage.getItem('tcm-dirty')) pushNow();
@@ -561,10 +573,56 @@ const nf = new Intl.NumberFormat('he-IL');
 const pf = new Intl.NumberFormat('he-IL', { style: 'percent' });
 function figsHtml(fs){ return `<div class="figs">${fs.map(g => { const isFig = /^איור/.test(g.cap); const alt = isFig ? `${g.cap} מהספר` : g.cap; return `<figure${g.w > 900 && fs.length === 1 ? ' class="wide"' : ''}><button class="fig" data-fig="${esc(g.f)}" aria-label="הגדלה: ${esc(alt)}"><img src="${g.d || 'figs/' + esc(g.f)}" alt="${esc(alt)}" width="${g.w}" height="${g.h}" loading="lazy" decoding="async"></button><figcaption>${esc(g.cap)}</figcaption></figure>`; }).join('')}</div>`; }
 const loading = {};
+/* ---------- wording fixes from the admin screen, applied on top of the content file ---------- */
+let EDITS = []; try { EDITS = JSON.parse(localStorage.getItem('tcm-edits') || '[]'); } catch (e) {}
+function applyEdits(num, d){
+  if (!d) return d;
+  EDITS.forEach(([cid, kind, id, field, text]) => {
+    if (String(cid) !== String(num)) return;
+    if (kind === 'q') { const q = (d.qa || []).find(x => x.id === id); if (q) q[field] = text; }
+    if (kind === 'u') { const u = (d.units || []).find(x => x.id === id); if (u) u[field] = text; }
+  });
+  return d;
+}
+function setEdits(list){
+  const s = JSON.stringify(list || []);
+  if (s === localStorage.getItem('tcm-edits')) return false;
+  localStorage.setItem('tcm-edits', s); EDITS = list || [];
+  for (const k in B.content) delete B.content[k]; for (const k in loading) delete loading[k];
+  return true;
+}
+const EF = { q: [['q', 'שאלה'], ['a', 'תשובה'], ['m', 'הסבר מורחב']], u: [['title_he', 'כותרת'], ['summary_he', 'תקציר']] };
+function editBtn(kind, id){ return isAdmin() ? `<button class="edit-b" data-edit="${kind}" data-eid="${esc(id)}">עריכה</button>` : ''; }
+function editForm(kind, id, obj, num){
+  if (!ui.edit || ui.edit.kind !== kind || ui.edit.id !== id) return '';
+  return `<form class="edit-f" data-kind="${kind}" data-eid="${esc(id)}" data-num="${esc(num)}">${EF[kind].map(([f, l]) => (f === 'm' && !obj.m && !obj.a) ? '' : `<label class="lbl">${l}</label><textarea class="inp ta" name="${f}" rows="${f === 'q' || f === 'title_he' ? 2 : 6}">${esc(obj[f] || '')}</textarea>`).join('')}
+  <p class="muted">לרשימה: כל פריט בשורה נפרדת שמתחילה ב-"- " או "1. ". התיקון מגיע לכל הלומדות בפתיחה הבאה של האפליקציה.</p>
+  <div class="acts"><button class="btn fill" type="submit">שמירה</button><button class="btn tint" type="button" data-edit="cancel">ביטול</button></div><p class="status" aria-live="polite"></p></form>`;
+}
+app.addEventListener('submit', async e => {
+  const f = e.target; if (!f.classList.contains('edit-f')) return;
+  e.preventDefault();
+  const kind = f.dataset.kind, id = f.dataset.eid, num = f.dataset.num, d = B.content[num], st = f.querySelector('.status');
+  const obj = kind === 'q' ? d.qa.find(x => x.id === id) : d.units.find(x => x.id === id);
+  const changes = [...f.querySelectorAll('textarea')].filter(t => t.value.trim() !== String(obj[t.name] || '').trim());
+  if (!changes.length) { ui.edit = null; render(true); return; }
+  f.querySelector('[type=submit]').disabled = true; st.textContent = 'שומרת…';
+  try {
+    for (const t of changes) {
+      const r = await api({ action: 'admin_edit', code: user.code, edit: { cid: num, kind, id, field: t.name, orig: obj[t.name] || '', text: t.value.trim() } });
+      if (!r.ok) throw new Error();
+      obj[t.name] = t.value.trim();
+      EDITS = EDITS.filter(x => !(x[0] === num && x[1] === kind && x[2] === id && x[3] === t.name)).concat([[num, kind, id, t.name, t.value.trim()]]);
+    }
+    localStorage.setItem('tcm-edits', JSON.stringify(EDITS));
+    ui.edit = null; render(true);
+  } catch (x) { st.textContent = 'השמירה נכשלה. צריך אינטרנט. אפשר לנסות שוב.'; f.querySelector('[type=submit]').disabled = false; }
+});
+
 function qa(num){ const c = B.content[num]; if (c) return c.qa; const ch = chById[num]; return ch && ch.nq ? Array(ch.nq).fill(null) : []; }
 function ensure(c){
   if (B.content[c.num]) return true;
-  if (!loading[c.num]) loading[c.num] = Store.chapter(c.num).then(d => { B.content[c.num] = d; render(true); }).catch(() => { loading[c.num] = 'err'; render(true); });
+  if (!loading[c.num]) loading[c.num] = Store.chapter(c.num).then(d => { B.content[c.num] = applyEdits(c.num, d); render(true); }).catch(() => { loading[c.num] = 'err'; render(true); });
   return false;
 }
 function waitView(c, cur){ const err = loading[c.num] === 'err'; return navbar(c, cur) + `<main id="main" class="wrap" tabindex="-1"><p class="eyebrow">${chLabel(c)}</p><h1 class="large">${esc(c.he)}</h1><p class="card empty" aria-live="polite">${err ? 'לא הצלחתי לטעון את הפרק. אפשר לנסות לטעון שוב את קובץ התוכן בעמוד ההגדרות.' : 'טוען את הפרק…'}</p></main>`; }
@@ -632,7 +690,7 @@ function settingsClick(t, e){
   }
   if (t.dataset.set === 'remote') {
     const st = document.getElementById('packStatus'); t.disabled = true;
-    fetch('content.tcm', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('ההורדה נכשלה.'); return r.blob(); }).then(b => installPack(b, st)).then(() => location.reload()).catch(x => { st.textContent = x.message || 'ההורדה נכשלה.'; t.disabled = false; });
+    (user ? downloadLatest(st) : fetch('content.tcm', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('ההורדה נכשלה.'); return r.blob(); }).then(b => installPack(b, st))).then(() => location.reload()).catch(x => { st.textContent = x.message || 'ההורדה נכשלה.'; t.disabled = false; });
     return true;
   }
   return false;
@@ -655,8 +713,89 @@ app.addEventListener('change', async e => {
     } catch (x) { st.textContent = 'זה לא נראה כמו קובץ גיבוי של האפליקציה.'; }
   }
 });
+/* ---------- admin screen (only for users marked מנהלת = כן in the sheet) ---------- */
+let adminData = null, adminBusy = false, adminMsg = '';
+function isAdmin(){ return !!(user && user.admin); }
+function loadAdmin(){
+  if (adminBusy) return; adminBusy = true;
+  api({ action: 'admin_overview', code: user.code }).then(r => { adminData = r.ok ? r : { error: r.error }; }).catch(() => { adminData = { error: 'net' }; }).finally(() => { adminBusy = false; if (parse().view === 'admin') render(true); });
+}
+function newCode(){ return 'tcm-' + String(Math.floor(1000 + Math.random() * 9000)); }
+function adminView(){
+  const head = `<header class="bar"><div class="bar-in"><a class="back" href="#home">${CHEV}<span>כל הפרקים</span></a><span class="bar-t">ניהול</span><span class="bar-sp"></span></div></header>`;
+  if (!isAdmin()) return head + `<main id="main" class="wrap" tabindex="-1"><p class="card set">המסך הזה פתוח רק למנהלת.</p></main>`;
+  if (!adminData) { loadAdmin(); return head + `<main id="main" class="wrap" tabindex="-1"><h1 class="large">ניהול</h1><p class="card set" aria-live="polite">טוענת את הנתונים מהגיליון…</p></main>`; }
+  if (adminData.error) return head + `<main id="main" class="wrap" tabindex="-1"><h1 class="large">ניהול</h1><p class="card set">${adminData.error === 'net' ? 'אין חיבור לאינטרנט. מסך הניהול צריך אינטרנט.' : 'לא הצלחתי לטעון את הנתונים.'} <button class="btn tint sm" data-adm="reload">לנסות שוב</button></p></main>`;
+  const D = adminData, learners = D.users.filter(u => u['שם'] && !/^לדוגמה/.test(u['שם']));
+  const pct = u => u['אחוז ידיעה'] ? String(u['אחוז ידיעה']).replace(/^0\.(\d\d)\d*$/, '$1%') : '';
+  const users = learners.map(u => { const on = String(u['פעילה']).trim() !== 'לא'; return `<tr class="${on ? '' : 'off'}">
+    <td><b>${esc(u['שם'])}</b>${String(u['מנהלת']).trim() === 'כן' ? ' <span class="tag">מנהלת</span>' : ''}<div class="muted num" dir="ltr">${esc(u['קוד כניסה'])}</div></td>
+    <td class="num">${esc(u['פעילות אחרונה'] || '—')}<div class="muted">${esc(u['מכשיר'] || '')}</div></td>
+    <td class="num">${esc(u['פרקים שלמדתי'] || 0)}</td>
+    <td class="num">${esc(u['ידעתי'] || 0)} / ${esc(u['שאלות שענתה'] || 0)}${pct(u) ? ` <span class="muted">(${esc(pct(u))})</span>` : ''}</td>
+    <td>${esc(u['פרק אחרון'] || '')}</td>
+    <td>${String(u['מנהלת']).trim() === 'כן' ? '' : `<button class="btn tint sm" data-adm="toggle" data-code="${esc(u['קוד כניסה'])}" data-name="${esc(u['שם'])}" data-on="${on ? 1 : 0}">${on ? 'חסימה' : 'הפעלה'}</button>`}</td></tr>`; }).join('');
+  const reqs = (D.requests || []).map(r => `<li><span class="num">${esc(r['זמן'])}</span> · <b>${esc(r['מצב'])}</b>${r['גרסה'] ? ` · גרסה ${esc(r['גרסה'])}` : ''}${r['מה לעדכן'] ? `<div>${esc(r['מה לעדכן'])}</div>` : ''}${r['הערה'] ? `<div class="muted">${esc(r['הערה'])}</div>` : ''}</li>`).join('');
+  const vers = (D.versions || []).slice(0, 5).map(v => `<li><b class="num">${esc(v['תאריך'])}</b> <span class="muted num" dir="ltr">${esc(v['גרסה'])}</span>${v['מה חדש'] ? ` · ${esc(v['מה חדש'])}` : ''}</li>`).join('');
+  const log = (D.log || []).slice(0, 40).map(l => `<li><span class="num">${esc(l['זמן'])}</span> · ${esc(l['שם'])} · ${esc(l['פעולה'])}${l['מכשיר'] ? ` <span class="muted">(${esc(l['מכשיר'])})</span>` : ''}</li>`).join('');
+  return head + `<main id="main" class="wrap adm" tabindex="-1"><h1 class="large">ניהול</h1>
+  ${adminMsg ? `<p class="banner ok" role="status">${esc(adminMsg)}</p>` : ''}
+  <section class="card set" aria-labelledby="a1"><div class="adm-h"><h2 id="a1">הלומדות (${nf.format(learners.length)})</h2><button class="btn tint sm" data-adm="reload">רענון</button></div>
+    <div class="tbl"><table><thead><tr><th>לומדת וקוד</th><th>פעילות אחרונה</th><th>פרקים</th><th>ידעה / ענתה</th><th>פרק אחרון</th><th></th></tr></thead><tbody>${users || '<tr><td colspan="6">עוד אין לומדות.</td></tr>'}</tbody></table></div>
+    <h3>הוספת לומדת</h3>
+    <form id="addUser" class="adm-add"><input class="inp" id="nuName" placeholder="שם" required><input class="inp" id="nuCode" dir="ltr" value="${newCode()}" required aria-label="קוד כניסה"><button class="btn fill" type="submit">הוספה</button></form>
+    <p class="muted">אחרי ההוספה שולחים לה את כתובת האפליקציה ואת הקוד. פירוט לפי פרקים יש בגיליון, בלשונית "לפי פרקים".</p>
+  </section>
+  <section class="card set" aria-labelledby="a2"><h2 id="a2">עדכוני תוכן</h2>
+    <p>במכשיר הזה: גרסה מתאריך <b>${esc(B.date || '')}</b> <span class="muted num" dir="ltr">${esc(B.version || '')}</span></p>
+    <h3>בקשה להכנת קובץ עדכון</h3>
+    <p class="muted">הקובץ נבנה מכל מה שיש עכשיו בתיקיית הספר בפרויקט, כולל כל התיקונים. כשהוא מוכן, כל הלומדות מקבלות באפליקציה הודעה "יש עדכון".</p>
+    <form id="reqForm"><textarea class="inp ta" id="reqNotes" placeholder="מה חדש בעדכון (יוצג ללומדות). לא חובה."></textarea><button class="btn fill" type="submit">הכנת קובץ עדכון</button></form>
+    ${reqs ? `<h3>בקשות אחרונות</h3><ul class="adm-list">${reqs}</ul>` : ''}
+    ${vers ? `<h3>גרסאות שפורסמו</h3><ul class="adm-list">${vers}</ul>` : ''}
+  </section>
+  <section class="card set" aria-labelledby="a3"><h2 id="a3">כניסות אחרונות</h2><ul class="adm-list">${log || '<li>אין עדיין.</li>'}</ul></section>
+  </main>`;
+}
+function adminClick(t){
+  if (t.dataset.adm === 'reload') { adminData = null; adminMsg = ''; render(true); return true; }
+  if (t.dataset.adm === 'toggle') {
+    t.disabled = true;
+    api({ action: 'admin_user', code: user.code, user: { name: t.dataset.name, code: t.dataset.code, orig: t.dataset.code, active: t.dataset.on !== '1' } })
+      .then(r => { adminMsg = r.ok ? (t.dataset.on === '1' ? `${t.dataset.name} נחסמה.` : `${t.dataset.name} הופעלה.`) : 'השינוי לא נשמר.'; adminData = null; render(true); }).catch(() => { t.disabled = false; });
+    return true;
+  }
+  return false;
+}
+app.addEventListener('submit', e => {
+  if (e.target.id === 'addUser') {
+    e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true;
+    const name = document.getElementById('nuName').value.trim(), code = document.getElementById('nuCode').value.trim();
+    api({ action: 'admin_user', code: user.code, user: { name, code } }).then(r => {
+      adminMsg = r.ok ? `${name} נוספה. הקוד שלה: ${code}` : r.error === 'code-taken' ? 'הקוד הזה כבר תפוס. בחרי קוד אחר.' : 'ההוספה לא הצליחה. צריך שם, וקוד בלי רווחים.';
+      adminData = null; render(true);
+    }).catch(() => { b.disabled = false; });
+  }
+  if (e.target.id === 'reqForm') {
+    e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true;
+    api({ action: 'admin_request', code: user.code, notes: document.getElementById('reqNotes').value.trim() }).then(r => {
+      adminMsg = r.ok ? 'הבקשה נרשמה. הקובץ ייבנה בבדיקה הקרובה, ותופיע כאן הודעה כשהוא מוכן.' : 'הבקשה לא נשמרה.';
+      adminData = null; render(true);
+    }).catch(() => { b.disabled = false; });
+  }
+});
+/* content updates published on the server (in pieces, joined here) */
+async function downloadLatest(st){
+  const say = x => { if (st) st.textContent = x; };
+  const first = await api({ action: 'chunk', code: user.code, i: 0 });
+  if (!first.ok) throw new Error('ההורדה נכשלה.');
+  const parts = [first]; say(`מורידה את העדכון… 1 מתוך ${first.n}`);
+  for (let i = 1; i < first.n; i++) { const r = await api({ action: 'chunk', code: user.code, i }); if (!r.ok) throw new Error('ההורדה נכשלה.'); parts.push(r); say(`מורידה את העדכון… ${i + 1} מתוך ${first.n}`); }
+  const bytes = parts.map(p => Uint8Array.from(atob(p.data), c => c.charCodeAt(0)));
+  return installPack(new Blob(bytes), st);
+}
 function navbar(c, cur){
-  if (!c) return `<header class="bar"><div class="bar-in"><span class="bar-t">${esc(B.title || 'יסודות הרפואה הסינית')}</span><span class="bar-sp"></span><a class="gear" href="#settings" aria-label="הגדרות ועדכונים">${GEAR}</a></div></header>`;
+  if (!c) return `<header class="bar"><div class="bar-in"><span class="bar-t">${esc(B.title || 'יסודות הרפואה הסינית')}</span><span class="bar-sp"></span>${isAdmin() ? `<a class="btn tint sm" href="#admin">ניהול</a>` : ''}<a class="gear" href="#settings" aria-label="הגדרות ועדכונים">${GEAR}</a></div></header>`;
   return `<header class="bar"><div class="bar-in"><a class="back" href="#home">${CHEV}<span>כל הפרקים</span></a><span class="bar-t">${c.label === 'מבוא' ? 'מבוא' : 'פרק ' + c.num}</span><span class="bar-sp"></span></div>
   <nav class="seg" aria-label="מצב לימוד"><a href="#summary-${c.num}" ${cur==='summary'?'aria-current="page"':''}>תקציר</a><a href="#quiz-${c.num}" ${cur==='quiz'?'aria-current="page"':''}>שאלות</a></nav></header>`;
 }
@@ -666,6 +805,7 @@ function home(){
   let h = navbar() + `<main id="main" class="wrap" tabindex="-1">
   <h1 class="large">${esc(B.title || 'יסודות הרפואה הסינית')}</h1>
   <p class="sub">${esc(B.subtitle || '')}</p>
+  ${remoteUpd ? `<p class="banner" role="status">יש עדכון תוכן חדש (${esc(remoteUpd.date || '')})${remoteUpd.notes ? `: ${esc(remoteUpd.notes)}` : ''}. <button class="btn tint sm" data-set="remote">להתקין עכשיו</button><span class="status" id="packStatus" aria-live="polite"></span></p>` : ''}
   <section class="hero" aria-labelledby="hero-h">
     <div class="hero-ring">${ring(T.learned, T.chapters, 92, `${T.learned} מתוך ${T.chapters} פרקים נלמדו`)}<span class="hero-n num"><b>${nf.format(T.learned)}</b><small>מתוך ${nf.format(T.chapters)}</small></span></div>
     <div class="hero-tx">${nx ? `<span class="eyebrow">ממשיכים מכאן</span><h2 id="hero-h">${nx.label === 'מבוא' ? '' : 'פרק ' + nx.num + ': '}${esc(nx.he)}</h2>
@@ -703,7 +843,7 @@ function summary(c){
   <p class="eyebrow">${chLabel(c)}</p><h1 class="large">${esc(c.he)}</h1><p class="sub en" translate="no" lang="en">${esc(c.en)}</p>
   <details class="toc-m"><summary>${nf.format(units.length)} יחידות בפרק</summary><ol>${units.map((u,i) => `<li><a href="#summary-${c.num}" data-goto="u${i}">${esc(u.title_he)}</a></li>`).join('')}</ol></details>`;
   units.forEach((u, i) => {
-    h += `<article class="card unit" id="u${i}" aria-labelledby="uh${i}"><span class="uid num" translate="no">${esc(u.id)} · עמ' ${esc(u.pages)}</span><h2 id="uh${i}">${esc(u.title_he)}</h2><div class="txt">${paras(u.summary_he)}</div>`;
+    h += `<article class="card unit" id="u${i}" aria-labelledby="uh${i}"><span class="uid num" translate="no">${esc(u.id)} · עמ' ${esc(u.pages)}</span><h2 id="uh${i}">${esc(u.title_he)}</h2>${editBtn('u', u.id)}${editForm('u', u.id, u, c.num)}<div class="txt">${md(u.summary_he)}</div>`;
     if (u.point) h += pointHtml(u.point);
     const kp = u.remember_he && u.remember_he.length ? u.remember_he : u.key_points_he;
     if (kp && kp.length) h += `<h3>${u.remember_he ? 'לזכור' : 'נקודות מפתח'}</h3><ul class="kp">${kp.map(k => `<li>${esc(k)}</li>`).join('')}</ul>`;
@@ -751,7 +891,7 @@ function quiz(c){
     const { q, i, m } = list[idx], key = c.num + ':' + i, open = shown[key] ?? !!m, mcq = !!q.o;
     const pick = ui.pick[key];
     h += `<section class="card qcard ${m}" aria-live="polite" aria-label="שאלה ${i + 1}"><div class="qn"><span>שאלה ${i + 1}${mcq ? ' · בחירה מרובה' : ''}${m ? ` · <b class="was ${m}">סימנת: ${m === 'k' ? 'ידעתי' : 'לא ידעתי'}</b>` : ''}</span><span class="num">${nf.format(idx + 1)} מתוך ${nf.format(list.length)}</span></div>
-      <p class="qt">${esc(q.q)}</p>${q.figs ? figsHtml(q.figs) : ''}`;
+      <p class="qt">${esc(q.q)}</p>${editBtn('q', q.id)}${editForm('q', q.id, q, c.num)}${q.figs ? figsHtml(q.figs) : ''}`;
     if (mcq) {
       const done = open || pick != null;
       h += `<div class="opts" role="group" aria-label="תשובות אפשריות">${q.o.map((o, j) => { const st = done ? (j === q.c ? ' ok' : j === pick ? ' bad' : '') : ''; return `<button class="opt${st}" data-opt="${j}" data-key="${key}" data-i="${i}" ${done ? 'aria-disabled="true"' : ''}><span class="ol" aria-hidden="true">${'אבגדהו'[j] || j + 1}</span><span>${esc(o)}</span>${st === ' ok' ? '<span class="vh">, התשובה הנכונה</span>' : st === ' bad' ? '<span class="vh">, הבחירה שלך</span>' : ''}</button>`; }).join('')}</div>`;
@@ -773,7 +913,7 @@ function quiz(c){
 }
 let lastSig = '';
 function afterRender(r){
-  document.title = r.view === 'home' ? (B.title || 'יסודות הרפואה הסינית') : r.view === 'settings' ? 'הגדרות ועדכונים' : `פרק ${r.c.num}: ${r.c.he} · ${r.view === 'quiz' ? 'שאלות' : 'תקציר'}`;
+  document.title = r.view === 'home' ? (B.title || 'יסודות הרפואה הסינית') : r.view === 'settings' ? 'הגדרות ועדכונים' : r.view === 'admin' ? 'ניהול' : `פרק ${r.c.num}: ${r.c.he} · ${r.view === 'quiz' ? 'שאלות' : 'תקציר'}`;
   const sig = r.view + (r.c ? r.c.num : '');
   if (lastSig && sig !== lastSig) document.getElementById('main')?.focus({ preventScroll: true });
   lastSig = sig;
@@ -831,6 +971,7 @@ function parse(){
   const m = (location.hash || '').match(/^#(summary|quiz)-([a-z0-9]+(?:-\d+)?)$/);
   if (m && chById[m[2]] && chById[m[2]].ready) return { view: m[1], c: chById[m[2]] };
   if (location.hash === '#settings') return { view: 'settings' };
+  if (location.hash === '#admin') return { view: 'admin' };
   return { view: 'home' };
 }
 let last = '';
@@ -838,7 +979,7 @@ function render(keepScroll){
   const r = parse(), y = window.scrollY;
   const openSubs = [...document.querySelectorAll('details.subs[open]')].map(d => d.dataset.ch);
   document.documentElement.dataset.view = r.view;
-  app.innerHTML = r.view === 'summary' ? summary(r.c) : r.view === 'quiz' ? quiz(r.c) : r.view === 'settings' ? settingsView() : home();
+  app.innerHTML = r.view === 'summary' ? summary(r.c) : r.view === 'quiz' ? quiz(r.c) : r.view === 'settings' ? settingsView() : r.view === 'admin' ? adminView() : home();
   openSubs.forEach(n => { const el = app.querySelector(`details.subs[data-ch="${n}"]`); if (el) el.open = true; });
   const sig = r.view + (r.c ? r.c.num : '');
   if (keepScroll || sig === last) window.scrollTo(0, y); else window.scrollTo(0, 0);
@@ -857,6 +998,9 @@ app.addEventListener('click', e => {
   const r = parse();
   if (typeof extraClick === 'function' && extraClick(t, r, e)) return;
   if (r.view === 'settings' && settingsClick(t, e)) return;
+  if (r.view === 'admin' && adminClick(t)) return;
+  if (t.dataset.edit) { ui.edit = t.dataset.edit === 'cancel' ? null : { kind: t.dataset.edit, id: t.dataset.eid }; render(true); setTimeout(() => app.querySelector('.edit-f textarea')?.focus(), 0); return; }
+  if (t.dataset.set === 'remote' && settingsClick(t, e)) return;
   if (t.dataset.goto) { e.preventDefault(); document.getElementById(t.dataset.goto)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); return; }
   if (t.tagName === 'IMG' && t.closest('.figs')) { const lb = document.getElementById('lb'); lb.querySelector('img').src = t.src; lb.querySelector('img').alt = t.alt; lb.hidden = false; return; }
   if (t.dataset.filter) { filter = t.dataset.filter; render(true); return; }
