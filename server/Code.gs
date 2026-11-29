@@ -62,7 +62,7 @@ function doPost(e) {
     if (req.action === 'version') return out_({ ok: true, latest: pub_(latest_()) });
     if (String(req.action).indexOf('admin_') === 0) {
       if (!user.admin) return out_({ ok: false, error: 'not-admin' });
-      if (req.action === 'admin_overview') return out_({ ok: true, users: rows_(USERS, UHEAD), log: rows_(LOG, ['זמן', 'שם', 'פעולה', 'מכשיר'], 150), requests: rows_(REQ, RHEAD, 30), versions: rows_(VER, VHEAD, 30).map(function (r) { delete r['קבצים']; return r; }) });
+      if (req.action === 'admin_overview') { try { syncVersions_(); } catch (e) {} } if (req.action === 'admin_overview') return out_({ ok: true, users: rows_(USERS, UHEAD), log: rows_(LOG, ['זמן', 'שם', 'פעולה', 'מכשיר'], 150), requests: rows_(REQ, RHEAD, 30), versions: rows_(VER, VHEAD, 30).map(function (r) { delete r['קבצים']; return r; }) });
       if (req.action === 'admin_user') return out_(adminUser_(req.user || {}));
       if (req.action === 'admin_edit') return out_(adminEdit_(req.edit || {}, user.name));
       if (req.action === 'admin_request') {
@@ -152,7 +152,38 @@ function adminUser_(u) {
   s.appendRow(row);
   return { ok: true, added: true };
 }
+// גרסאות שמוכנות אוטומטית: קובץ tcm-version-*.json בתיקייה "_עדכוני תוכן" בדרייב.
+var UPD_FOLDER = '_עדכוני תוכן';
+function syncVersions_() {
+  var c = CacheService.getScriptCache();
+  if (c.get('vsync')) return;
+  c.put('vsync', '1', 60);
+  var fs = DriveApp.getFoldersByName(UPD_FOLDER); if (!fs.hasNext()) return;
+  var it = fs.next().getFiles(), js = [];
+  while (it.hasNext()) { var f = it.next(); if (/^tcm-version-.*\.json$/.test(f.getName())) js.push(f); }
+  if (!js.length) return;
+  var s = sheet_(VER, VHEAD), v = s.getDataRange().getValues(), h = v[0];
+  var have = v.slice(1).map(function (r) { return String(r[h.indexOf('גרסה')]); });
+  js.sort(function (a, b) { return a.getName() < b.getName() ? -1 : 1; }).forEach(function (f) {
+    try { var j = JSON.parse(f.getBlob().getDataAsString()); } catch (e) { return; }
+    if (!j.version || have.indexOf(String(j.version)) >= 0) return;
+    var row = h.map(function (k) { return k === 'גרסה' ? "'" + j.version : k === 'תאריך' ? "'" + (j.date || '') : k === 'מה חדש' ? "'" + (j.notes || '') : k === 'קבצים' ? (j.files || []).join(',') : k === 'גודל' ? (j.size || '') : ''; });
+    s.appendRow(row); have.push(String(j.version));
+    if (j.upto) markDone_(new Date(j.upto), String(j.version));
+  });
+}
+function markDone_(upto, ver) {
+  var s = sheet_(REQ, RHEAD), v = s.getDataRange().getValues(), h = v[0];
+  for (var r = 1; r < v.length; r++) {
+    var t = v[r][h.indexOf('זמן')];
+    if (String(v[r][h.indexOf('מצב')]) === 'ממתינה' && t instanceof Date && t <= upto) {
+      s.getRange(r + 1, h.indexOf('מצב') + 1).setValue('הוכנה');
+      s.getRange(r + 1, h.indexOf('גרסה') + 1).setValue("'" + ver);
+    }
+  }
+}
 function latest_() {
+  try { syncVersions_(); } catch (e) {}
   var s = sheet_(VER, VHEAD), v = s.getDataRange().getValues(), h = v[0];
   for (var r = v.length - 1; r >= 1; r--) {
     var files = String(v[r][h.indexOf('קבצים')] || '').split(',').map(function (x) { return x.trim(); }).filter(String);
