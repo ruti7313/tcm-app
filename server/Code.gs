@@ -62,7 +62,7 @@ function doPost(e) {
     if (req.action === 'version') return out_({ ok: true, latest: pub_(latest_()) });
     if (String(req.action).indexOf('admin_') === 0) {
       if (!user.admin) return out_({ ok: false, error: 'not-admin' });
-      if (req.action === 'admin_overview') { try { syncVersions_(); } catch (e) {} } if (req.action === 'admin_overview') return out_({ ok: true, users: rows_(USERS, UHEAD), log: rows_(LOG, ['זמן', 'שם', 'פעולה', 'מכשיר'], 150), requests: rows_(REQ, RHEAD, 30), versions: rows_(VER, VHEAD, 30).map(function (r) { delete r['קבצים']; return r; }) });
+      if (req.action === 'admin_overview') { var syncErr = ''; try { CacheService.getScriptCache().remove('vsync'); syncVersions_(); } catch (e) { syncErr = String(e); } } if (req.action === 'admin_overview') return out_({ ok: true, syncErr: syncErr, users: rows_(USERS, UHEAD), log: rows_(LOG, ['זמן', 'שם', 'פעולה', 'מכשיר'], 150), requests: rows_(REQ, RHEAD, 30), versions: rows_(VER, VHEAD, 30).map(function (r) { delete r['קבצים']; return r; }) });
       if (req.action === 'admin_user') return out_(adminUser_(req.user || {}));
       if (req.action === 'admin_edit') return out_(adminEdit_(req.edit || {}, user.name));
       if (req.action === 'admin_request') {
@@ -183,7 +183,7 @@ function markDone_(upto, ver) {
   }
 }
 function latest_() {
-  try { syncVersions_(); } catch (e) {}
+  try { syncVersions_(); } catch (e) { PropertiesService.getScriptProperties().setProperty('syncErr', String(e)); }
   var s = sheet_(VER, VHEAD), v = s.getDataRange().getValues(), h = v[0];
   for (var r = v.length - 1; r >= 1; r--) {
     var files = String(v[r][h.indexOf('קבצים')] || '').split(',').map(function (x) { return x.trim(); }).filter(String);
