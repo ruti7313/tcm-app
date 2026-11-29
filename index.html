@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F9F9F9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161618">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="לימוד TCM">
+<title>יסודות הרפואה הסינית</title>
+<style>
+/* V5 · "שקט כמו אפל": Apple design + web-design-guidelines + emil-design-eng + animate + mobile-native */
+:root{
+  color-scheme:light dark;
+  --bg:#F2F2F7; --card:#FFFFFF; --fill:rgba(118,118,128,.12); --fill-2:rgba(118,118,128,.2);
+  --label:#000; --label-2:#5E5E63; --label-3:#6C6C70; --sep:rgba(60,60,67,.2);
+  --tint:#0B7A62; --on-tint:#fff; --tint-soft:rgba(11,122,98,.12);
+  --green:#1E7F36; --green-soft:rgba(52,199,89,.16); --red:#C4281F; --red-soft:rgba(255,59,48,.12); --amber:#8F5300; --amber-soft:rgba(255,159,10,.16);
+  --bar:rgba(249,249,249,.78); --bar-solid:#F9F9F9; --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.04);
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --r:14px; --barh:52px;
+  font:100%/1.55 system-ui,-apple-system,"SF Hebrew","Heebo","Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#000; --card:#1C1C1E; --fill:rgba(118,118,128,.24); --fill-2:rgba(118,118,128,.32);
+  --label:#fff; --label-2:#C7C7CC; --label-3:#AEAEB2; --sep:rgba(84,84,88,.6);
+  --tint:#3DD6AE; --on-tint:#00261C; --tint-soft:rgba(61,214,174,.16);
+  --green:#30D158; --green-soft:rgba(48,209,88,.18); --red:#FF6961; --red-soft:rgba(255,69,58,.18); --amber:#FFB340; --amber-soft:rgba(255,159,10,.2);
+  --bar:rgba(22,22,24,.72); --bar-solid:#161618; --shadow:none;
+}}
+:root[data-theme=dark]{
+  --bg:#000; --card:#1C1C1E; --fill:rgba(118,118,128,.24); --fill-2:rgba(118,118,128,.32);
+  --label:#fff; --label-2:#C7C7CC; --label-3:#AEAEB2; --sep:rgba(84,84,88,.6);
+  --tint:#3DD6AE; --on-tint:#00261C; --tint-soft:rgba(61,214,174,.16);
+  --green:#30D158; --green-soft:rgba(48,209,88,.18); --red:#FF6961; --red-soft:rgba(255,69,58,.18); --amber:#FFB340; --amber-soft:rgba(255,159,10,.2);
+  --bar:rgba(22,22,24,.72); --bar-solid:#161618; --shadow:none;
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html[data-view="summary"],html[data-view="quiz"]{--barh:104px}
+*{box-sizing:border-box}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;background:var(--bg)}
+@media (pointer:fine){html{overscroll-behavior:none}}
+body{margin:0;background:var(--bg);color:var(--label);min-height:100dvh;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:var(--tint)}
+button,a,summary,label,[role="button"]{touch-action:manipulation}
+button,.btn,summary,.seg a,.back{-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit}
+h1,h2,h3{text-wrap:balance;margin:0}
+p,li{text-wrap:pretty}
+.num{font-variant-numeric:tabular-nums}
+.en{color:var(--label-3);font-size:.86em;unicode-bidi:isolate}
+:focus-visible{outline:3px solid var(--tint);outline-offset:2px;border-radius:6px}
+#main:focus:not(:focus-visible){outline:none}
+.skip{position:fixed;top:8px;inset-inline-start:8px;z-index:30;background:var(--tint);color:var(--on-tint);padding:10px 16px;border-radius:10px;font-weight:600;text-decoration:none;transform:translateY(-200%)}
+.skip:focus-visible{transform:none}
+
+/* ---- translucent navigation bar ---- */
+.bar{position:sticky;top:0;z-index:10;background:var(--bar);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);padding-top:env(safe-area-inset-top);box-shadow:0 .5px 0 var(--sep)}
+.bar-in{max-width:1180px;margin:0 auto;height:52px;display:flex;align-items:center;gap:8px;padding:0 16px}
+.bar-t{font-weight:600;font-size:1.0625rem;letter-spacing:-.01em;flex:1;text-align:center}
+html[data-view="home"] .bar-t{opacity:0;transition:opacity 160ms ease}
+html[data-view="home"].scrolled .bar-t{opacity:1}
+.bar-sp{width:120px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;width:120px;text-decoration:none;font-size:1.0625rem;color:var(--tint)}
+.back .chev{transform:scaleX(-1)}
+.seg{max-width:420px;margin:0 auto 10px;display:grid;grid-template-columns:1fr 1fr;background:var(--fill);border-radius:10px;padding:2px;width:calc(100% - 32px)}
+.seg a{display:grid;place-items:center;min-height:36px;border-radius:8px;color:var(--label);text-decoration:none;font-weight:500;font-size:.9375rem;transition:background-color 160ms ease,box-shadow 160ms ease}
+.seg a[aria-current="page"]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);font-weight:600}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg a[aria-current="page"]{background:#636366}}:root[data-theme=dark] .seg a[aria-current="page"]{background:#636366}
+
+/* ---- page ---- */
+.wrap{max-width:760px;margin:0 auto;padding:12px 16px 64px}
+.large{font-size:clamp(1.875rem,1.4rem + 2vw,2.5rem);line-height:1.1;letter-spacing:-.022em;font-weight:800;margin-top:8px}
+.sub{color:var(--label-2);margin:4px 0 20px;font-size:1.0625rem}
+.eyebrow{display:block;color:var(--label-3);font-size:.8125rem;font-weight:600;letter-spacing:.02em;margin:12px 0 0}
+
+/* hero */
+.hero{display:flex;gap:20px;align-items:center;background:var(--card);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+.hero-ring{position:relative;flex:none;width:92px;height:92px}
+.hero-n{position:absolute;inset:0;display:grid;place-items:center;align-content:center;line-height:1}
+.hero-n b{font-size:1.75rem;font-weight:700;letter-spacing:-.02em}
+.hero-n small{font-size:.75rem;color:var(--label-3);margin-top:2px}
+.hero-tx{min-width:0}
+.hero h2{font-size:1.25rem;line-height:1.3;letter-spacing:-.01em;margin:4px 0 14px}
+.hero .eyebrow{margin:0;color:var(--tint)}
+.ring{display:block}
+.ring circle{fill:none;stroke-width:3.4;stroke-linecap:round}
+.ring .trk{stroke:var(--fill-2)}
+.ring .val{stroke:var(--tint)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:600;font-size:.9375rem;text-decoration:none;cursor:pointer;transition:transform 120ms var(--ease-out),background-color 160ms ease,opacity 160ms ease}
+.btn.fill{background:var(--tint);color:var(--on-tint)}
+.btn.tint{background:var(--tint-soft);color:var(--tint)}
+.btn:active,.mk:active,.seg a:active,.filters button:active,.dots button:active,.back:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.soon{color:var(--label-3);font-size:.875rem}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.stat{background:var(--card);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow)}
+.sl{display:block;color:var(--label-2);font-size:.8125rem}
+.stat b{font-size:1.5rem;font-weight:700;letter-spacing:-.015em}
+.stat small{font-size:.875rem;font-weight:500;color:var(--label-3)}
+.note{color:var(--label-3);font-size:.8125rem;margin:10px 4px 0}
+
+/* inset grouped lists */
+.grp{margin-top:32px;scroll-margin-top:calc(var(--barh) + 12px)}
+.grp-h{display:flex;align-items:baseline;gap:12px;padding:0 4px 8px}
+.grp-h h2{flex:1;font-size:1.25rem;font-weight:700;letter-spacing:-.012em}
+.grp-h span{color:var(--label-3);font-size:.875rem}
+.list{list-style:none;margin:0;padding:0;background:var(--card);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.row{position:relative}
+.row+.row::before{content:"";position:absolute;top:0;inset-inline-start:60px;inset-inline-end:0;height:.5px;background:var(--sep)}
+.row-main{display:flex;align-items:center}
+.row-link{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px 10px 16px;padding-inline-start:4px;color:inherit;text-decoration:none;transition:background-color 120ms ease}
+a.row-link:active{background:var(--fill)}
+.row .n{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--fill);font-size:.8125rem;font-weight:600;color:var(--label-2)}
+.row-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.row .t{font-weight:500;font-size:1rem;line-height:1.35;overflow-wrap:anywhere}
+.row .m{color:var(--label-3);font-size:.8125rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .m .en{font-size:inherit}
+.row.done .t{color:var(--label-2)}
+.row.idle .t{color:var(--label-2)}
+.chev{flex:none;color:var(--label-3);opacity:.7}
+.pill{flex:none;font-size:.75rem;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.pill.hi{background:var(--green-soft);color:var(--green)}
+.pill.mid{background:var(--amber-soft);color:var(--amber)}
+.pill.lo{background:var(--red-soft);color:var(--red)}
+/* checkbox: 44px hit target, 24px circle */
+.ck{position:relative;flex:none;width:52px;height:52px;display:grid;place-items:center}
+.ck input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.ck .box{width:24px;height:24px;border-radius:50%;border:1.8px solid var(--label-3);display:grid;place-items:center;color:transparent;transition:background-color 160ms ease,border-color 160ms ease;pointer-events:none}
+.ck input:checked+.box{background:var(--tint);border-color:var(--tint);color:var(--on-tint)}
+.ck input:focus-visible+.box{outline:3px solid var(--tint);outline-offset:3px}
+.subs{padding:0 16px 10px;padding-inline-start:60px;margin-top:-6px}
+.subs summary{cursor:pointer;color:var(--tint);font-size:.8125rem;font-weight:500;min-height:32px;display:flex;align-items:center;list-style:none}
+.subs summary::-webkit-details-marker{display:none}
+.subs summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 0 1.5px 1.5px;transform:rotate(-45deg) translateY(-2px);margin-inline-start:8px}
+.subs[open] summary::after{transform:rotate(135deg) translate(-2px,0)}
+.subs ul{margin:4px 0 0;padding:0;list-style:none;color:var(--label-2);font-size:.875rem}
+.subs li{padding:3px 0}
+.subs li.l2{padding-inline-start:16px;color:var(--label-3)}
+
+/* ---- summary ---- */
+.rd{max-width:1180px;display:grid;grid-template-columns:minmax(0,1fr);gap:32px}
+.col{max-width:720px;width:100%;margin:0 auto}
+.toc{display:none}
+@media (min-width:1100px){
+  .rd{grid-template-columns:minmax(0,720px) 280px;justify-content:center}
+  .toc{display:block;position:sticky;top:calc(var(--barh) + 24px);align-self:start;max-height:calc(100dvh - var(--barh) - 48px);overflow:auto;overscroll-behavior:contain;margin-top:72px}
+  .toc-m{display:none}
+}
+.toc b{display:block;font-size:.8125rem;color:var(--label-3);font-weight:600;margin:0 12px 8px}
+.toc ol,.toc-m ol{list-style:none;margin:0;padding:0}
+.toc a,.toc-m a{display:block;padding:8px 12px;border-radius:10px;text-decoration:none;color:var(--label-2);font-size:.875rem;line-height:1.4;transition:background-color 120ms ease}
+.toc a:active,.toc-m a:active{background:var(--fill)}
+.toc-m{background:var(--card);border-radius:var(--r);margin:0 0 16px;box-shadow:var(--shadow)}
+.toc-m summary{cursor:pointer;min-height:48px;display:flex;align-items:center;padding:0 16px;font-weight:600;color:var(--tint);list-style:none}
+.toc-m summary::-webkit-details-marker{display:none}
+.toc-m ol{padding:0 4px 8px}
+.card{background:var(--card);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+.unit{margin-top:16px;scroll-margin-top:calc(var(--barh) + 16px)}
+.uid{display:block;color:var(--label-3);font-size:.75rem;margin-bottom:6px;direction:ltr;text-align:right}
+.unit h2{font-size:1.3125rem;line-height:1.3;letter-spacing:-.012em;font-weight:700}
+.unit>p{font-size:1.0625rem;line-height:1.7;margin:10px 0 0}
+.unit h3{font-size:.8125rem;color:var(--label-3);font-weight:600;letter-spacing:.02em;margin:18px 0 6px}
+.kp{margin:0;padding:0;list-style:none}
+.kp li{position:relative;padding:5px 0;padding-inline-start:20px;line-height:1.6}
+.kp li::before{content:"";position:absolute;inset-inline-start:4px;top:.85em;width:6px;height:6px;border-radius:50%;background:var(--tint)}
+.tbl{overflow-x:auto;margin:16px 0 0;border-radius:12px;border:.5px solid var(--sep);overscroll-behavior-x:contain}
+table{border-collapse:collapse;width:100%;font-size:.875rem}
+th,td{padding:9px 12px;text-align:start;vertical-align:top;border-bottom:.5px solid var(--sep)}
+th{background:var(--fill);font-weight:600}
+tr:last-child td{border-bottom:0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}
+figure{margin:0}
+.fig{display:block;width:100%;padding:8px;border:0;border-radius:12px;background:#fff;cursor:zoom-in;transition:transform 120ms var(--ease-out)}
+.fig:active{transform:scale(.98)}
+.fig img{display:block;width:100%;height:auto}
+figcaption{font-size:.75rem;color:var(--label-3);margin-top:6px;text-align:center}
+.clin{margin-top:16px;background:var(--tint-soft);border-radius:12px;padding:12px 14px}
+.clin b{color:var(--tint);font-size:.8125rem}
+.clin p{margin:4px 0 0;line-height:1.6}
+blockquote{margin:16px 0 0;padding:12px 16px;border-inline-start:3px solid var(--fill-2);color:var(--label-2);font-style:italic;text-align:left}
+blockquote cite{display:block;font-style:normal;font-size:.75rem;color:var(--label-3);margin-top:4px}
+.terms{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.term{background:var(--fill);border-radius:8px;padding:4px 10px;font-size:.8125rem}
+.donebox{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:24px;background:var(--card);border-radius:var(--r);padding:4px 12px 4px 4px;padding-inline-start:4px;padding-inline-end:12px;box-shadow:var(--shadow)}
+.done-l{display:flex;align-items:center;cursor:pointer;font-weight:600;flex:1;min-width:200px}
+
+/* ---- quiz ---- */
+.qz{max-width:640px}
+.qstat{display:flex;align-items:center;gap:16px;margin:16px 0}
+.qstat dl{display:flex;gap:20px;margin:0}
+.qstat dt{font-size:.75rem;color:var(--label-3)}
+.qstat dd{margin:0;font-size:1.25rem;font-weight:700}
+.qstat dd.k{color:var(--green)} .qstat dd.u{color:var(--red)}
+.filters{display:flex;background:var(--fill);border-radius:10px;padding:2px;gap:2px;overflow-x:auto;scrollbar-width:none}
+.filters button{flex:1 0 auto;min-height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;font-size:.8125rem;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color 160ms ease}
+.filters button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .filters button[aria-pressed="true"]{background:#636366}}:root[data-theme=dark] .filters button[aria-pressed="true"]{background:#636366}
+.filters .num{color:var(--label-3);margin-inline-start:4px}
+.dots{display:flex;flex-wrap:wrap;gap:2px;margin:12px 0}
+.dots button{width:28px;height:28px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;border-radius:50%;padding:0}
+.dots button::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--fill-2);transition:transform 120ms var(--ease-out)}
+.dots button.k::before{background:var(--green)}
+.dots button.u::before{background:var(--red)}
+.dots button[aria-current="true"]::before{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--label);transform:scale(1.15)}
+.qcard{padding:24px;min-height:240px;display:flex;flex-direction:column;gap:16px}
+.qcard.k{box-shadow:inset 0 0 0 2px var(--green)} .qcard.u{box-shadow:inset 0 0 0 2px var(--red)}
+.qn{display:flex;justify-content:space-between;color:var(--label-3);font-size:.8125rem;font-weight:500}
+.qt{font-size:1.25rem;line-height:1.5;font-weight:600;letter-spacing:-.01em;margin:0}
+.ans{border-top:.5px solid var(--sep);padding-top:14px;transition:opacity 160ms var(--ease-out),transform 160ms var(--ease-out)}
+@starting-style{.ans{opacity:0;transform:translateY(4px)}}
+.al{font-size:.75rem;color:var(--label-3);font-weight:600}
+.ans p{margin:4px 0 0;font-size:1.0625rem;line-height:1.7}
+.reveal.fill{margin-top:auto;width:100%;min-height:50px;font-size:1.0625rem}
+.plain{border:0;background:none;color:var(--tint);font-size:.875rem;min-height:44px;cursor:pointer;align-self:center}
+.marks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mk{min-height:50px;border:0;border-radius:12px;font-weight:600;font-size:1rem;cursor:pointer;transition:transform 120ms var(--ease-out),background-color 160ms ease,color 160ms ease}
+.mk.k{background:var(--green-soft);color:var(--green)} .mk.u{background:var(--red-soft);color:var(--red)}
+.mk.k[aria-pressed="true"]{background:var(--green);color:#fff} .mk.u[aria-pressed="true"]{background:var(--red);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mk.k[aria-pressed="true"],:root:not([data-theme=light]) .mk.u[aria-pressed="true"]{color:#000}}:root[data-theme=dark] .mk.k[aria-pressed="true"],:root[data-theme=dark] .mk.u[aria-pressed="true"]{color:#000}
+.qnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.hint{color:var(--label-3);font-size:.75rem;text-align:center;margin:12px 0 0}
+@media (pointer:coarse){.hint{display:none}}
+.empty{color:var(--label-2)}
+.reset{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:28px;color:var(--label-2);font-size:.875rem}
+.reset button{border:0;background:none;color:var(--red);font-size:.875rem;min-height:44px;padding:0 12px;border-radius:10px;cursor:pointer}
+.reset button.yes{background:var(--red);color:#fff;font-weight:600}
+.reset button[data-reset="no"]{color:var(--tint)}
+
+/* ---- lightbox ---- */
+.lb[hidden]{display:none}
+.lb{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);overscroll-behavior:contain;cursor:zoom-out;transition:opacity 200ms var(--ease-out)}
+.lb img{max-height:86dvh;max-width:100%;background:#fff;border-radius:16px;padding:12px;transition:transform 220ms var(--ease-out),opacity 220ms var(--ease-out)}
+@starting-style{.lb{opacity:0}.lb img{opacity:0;transform:scale(.96)}}
+.lb-x{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline-end:16px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:1.5rem;line-height:1;cursor:pointer}
+
+/* ---- hover only where a real pointer exists ---- */
+@media (hover:hover) and (pointer:fine){
+  a.row-link:hover{background:var(--fill)}
+  .btn.fill:hover{opacity:.88} .btn.tint:hover{background:var(--fill-2)}
+  .toc a:hover,.toc-m a:hover{background:var(--fill);color:var(--label)}
+  .filters button:hover:not([aria-pressed="true"]){background:var(--fill)}
+  .mk:hover{filter:brightness(.96)}
+  .reset button:hover{background:var(--red-soft)} .reset button.yes:hover{background:var(--red);opacity:.9}
+  .subs summary:hover,.plain:hover{text-decoration:underline}
+}
+/* ---- accessibility preferences ---- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before{transition-property:opacity,background-color,color,border-color!important}
+  .btn:active,.mk:active,.seg a:active,.filters button:active,.dots button:active,.back:active,.fig:active{transform:none}
+  @starting-style{.ans{transform:none}.lb img{transform:none}}
+}
+@media (prefers-reduced-transparency:reduce){.bar{background:var(--bar-solid);-webkit-backdrop-filter:none;backdrop-filter:none}.lb{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.85)}}
+@media (prefers-contrast:more){:root{--label-2:var(--label);--label-3:var(--label);--sep:var(--label)}.bar{background:var(--bar-solid)}.list,.card,.stat,.hero{outline:1px solid var(--label)}}
+@media (max-width:480px){.filters{display:grid;grid-template-columns:1fr 1fr}
+.hero{flex-direction:column;align-items:flex-start}.bar-sp,.back{width:auto}.qstat dl{gap:14px}}
+
+/* v5.1: all parts */
+.pbar{display:flex;height:8px;border-radius:999px;background:var(--fill-2);overflow:hidden;margin:14px 0}
+.pbar i{display:block;height:100%}.pbar .k{background:var(--green)}.pbar .u{background:var(--red)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:16px -16px 0;padding:2px 16px 4px;overscroll-behavior-x:contain}
+.chips a{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);color:var(--label);text-decoration:none;font-size:.8125rem;font-weight:500;transition:transform 120ms var(--ease-out)}
+.chips a:active{transform:scale(.97)}
+.chips .num{color:var(--tint);font-weight:700}
+.row .n.intro{width:auto;padding:0 6px;font-size:.6875rem}
+.txt p{font-size:1.0625rem;line-height:1.75;margin:10px 0 0}
+.pt{margin-top:16px;border-radius:14px;background:var(--fill);padding:14px 16px}
+.pt-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px}
+.pt-code{font-weight:800;font-size:1.125rem;color:var(--tint)}
+.pt-name{font-weight:600}
+.pt h3{margin-top:12px}
+.pt p{margin:2px 0 0;line-height:1.6}
+figure.wide{grid-column:1/-1}
+.opts{display:grid;gap:8px}
+.opt{display:flex;align-items:flex-start;gap:12px;text-align:start;width:100%;min-height:50px;padding:12px 14px;border:0;border-radius:12px;background:var(--fill);font-size:1rem;line-height:1.45;cursor:pointer;transition:transform 120ms var(--ease-out),background-color 160ms ease}
+.opt:active{transform:scale(.98)}
+.opt .ol{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--card);font-size:.8125rem;font-weight:700;color:var(--label-2)}
+.opt[aria-disabled="true"]{cursor:default;transform:none}
+.opt.ok{background:var(--green-soft);box-shadow:inset 0 0 0 2px var(--green)}
+.opt.ok .ol{background:var(--green);color:#fff}
+.opt.bad{background:var(--red-soft);box-shadow:inset 0 0 0 2px var(--red)}
+.opt.bad .ol{background:var(--red);color:#fff}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (hover:hover) and (pointer:fine){.opt:not([aria-disabled]):hover{background:var(--fill-2)}.chips a:hover{background:var(--fill)}}
+@media (prefers-reduced-motion:reduce){.opt:active,.chips a:active{transform:none}}
+.qn .was{font-weight:600}.qn .was.k{color:var(--green)}.qn .was.u{color:var(--red)}
+.qcard .figs{margin:12px 0 4px}
+/* ---- standalone app additions ---- */
+.gear{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;color:var(--tint);border-radius:12px}
+.set{padding:18px 18px 16px;margin-top:14px}
+.set h2{margin:0 0 8px;font-size:1.125rem}
+.set h3{margin:16px 0 4px;font-size:1rem}
+.set p{margin:6px 0}
+.set .muted{color:var(--label-3);font-size:.875rem}
+.set .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.file{position:relative;overflow:hidden;margin-top:8px}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.file:focus-within{outline:3px solid var(--tint);outline-offset:2px}
+.status{min-height:1.4em;color:var(--label-2);font-size:.9375rem}
+.banner{background:var(--amber-soft);border-radius:12px;padding:12px 14px;margin:12px 0 0}
+.banner.ok{background:var(--green-soft)}
+.btn.sm{min-height:36px;padding:0 12px;margin-inline-start:6px}
+.welcome .set{max-width:560px}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-skip>דילוג לתוכן</a>
+<div id="app"></div>
+<div id="lb" class="lb" hidden><img alt=""></div>
+<script>
+/* ---------- local storage of the content (IndexedDB) ---------- */
+const Store = (() => {
+  let dbp = null;
+  function db(){
+    return dbp || (dbp = new Promise((res, rej) => {
+      const r = indexedDB.open('tcm-study', 1);
+      r.onupgradeneeded = () => { const d = r.result; ['meta', 'chapters', 'figs', 'progress'].forEach(s => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s); }); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked'));
+    }));
+  }
+  const done = t => new Promise((res, rej) => { t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('abort')); });
+  async function get(store, key){ const d = await db(); return new Promise((res, rej) => { const q = d.transaction(store).objectStore(store).get(key); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+  async function put(store, key, val){ const d = await db(); const t = d.transaction(store, 'readwrite'); t.objectStore(store).put(val, key); return done(t); }
+  function figNames(x, out){ if (Array.isArray(x)) x.forEach(y => figNames(y, out)); else if (x && typeof x === 'object') { if (typeof x.f === 'string' && 'w' in x) out.add(x.f); for (const k in x) figNames(x[k], out); } return out; }
+  function setFigs(x, map){ if (Array.isArray(x)) x.forEach(y => setFigs(y, map)); else if (x && typeof x === 'object') { if (typeof x.f === 'string' && map[x.f]) x.d = map[x.f]; for (const k in x) if (k !== 'd') setFigs(x[k], map); } }
+  async function chapter(num){
+    const doc = await get('chapters', num);
+    if (!doc) throw new Error('missing');
+    const names = [...figNames(doc, new Set())], d = await db(), map = {};
+    if (names.length) {
+      const t = d.transaction('figs'), s = t.objectStore('figs');
+      names.forEach(n => { const q = s.get(n); q.onsuccess = () => { if (q.result) map[n] = q.result; }; });
+      await done(t);
+    }
+    setFigs(doc, map);
+    return doc;
+  }
+  async function importPack(p, step){
+    const d = await db();
+    let t = d.transaction(['meta', 'chapters', 'figs'], 'readwrite');
+    ['meta', 'chapters', 'figs'].forEach(s => t.objectStore(s).clear());
+    await done(t);
+    const ch = Object.entries(p.content), fg = Object.entries(p.figs || {}), all = ch.length + fg.length;
+    let n = 0;
+    for (let i = 0; i < ch.length; i += 10) { t = d.transaction('chapters', 'readwrite'); ch.slice(i, i + 10).forEach(([k, v]) => t.objectStore('chapters').put(v, k)); await done(t); n += Math.min(10, ch.length - i); step && step(n / all); }
+    for (let i = 0; i < fg.length; i += 50) { t = d.transaction('figs', 'readwrite'); fg.slice(i, i + 50).forEach(([k, v]) => t.objectStore('figs').put(v, k)); await done(t); n += Math.min(50, fg.length - i); step && step(n / all); }
+    const parts = p.book.parts.map(pt => ({ ...pt, chapters: pt.chapters.map(c => { const x = p.content[c.num]; return x ? { ...c, qids: x.qa.map(q => q.id) } : c; }) }));
+    const nq = Object.values(p.content).reduce((s, c) => s + c.qa.length, 0);
+    await put('meta', 'index', { parts, version: p.version, date: p.date, title: p.title, subtitle: p.subtitle, notes: p.notes || '', bookId: p.bookId, nq, nfig: fg.length, importedAt: Date.now() });
+  }
+  return { get, put, chapter, importPack, index: () => get('meta', 'index'), progress: () => get('progress', 'state'), saveProgress: s => put('progress', 'state', JSON.parse(JSON.stringify(s))) };
+})();
+
+/* ---------- reading an update file (.tcm = gzip JSON) ---------- */
+async function readPack(blob){
+  const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  let text;
+  if (head[0] === 0x1f && head[1] === 0x8b) {
+    if (!('DecompressionStream' in window)) throw new Error('הדפדפן הזה ישן מדי לפתיחת קובץ העדכון. כדאי לעדכן אותו או לפתוח בכרום.');
+    text = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  } else text = await blob.text();
+  let p; try { p = JSON.parse(text); } catch (e) { throw new Error('זה לא נראה כמו קובץ עדכון של האפליקציה.'); }
+  if (!p || p.format !== 'tcm-pack' || !p.content || !p.book) throw new Error('זה לא נראה כמו קובץ עדכון של האפליקציה.');
+  if (p.formatVersion > 1) throw new Error('קובץ העדכון חדש יותר מהאפליקציה. צריך קודם להוריד גרסה חדשה של האפליקציה.');
+  return p;
+}
+async function installPack(blob, status){
+  const say = t => { if (status) status.textContent = t; };
+  say('קוראת את הקובץ…');
+  const p = await readPack(blob);
+  const cur = await Store.index().catch(() => null);
+  if (cur && cur.bookId && p.bookId && cur.bookId !== p.bookId) throw new Error('הקובץ שייך לספר אחר.');
+  await Store.importPack(p, f => say(`שומרת את התוכן במכשיר… ${Math.round(f * 100)}%`));
+  try { await navigator.storage?.persist?.(); } catch (e) {}
+  sessionStorage.setItem('tcm-installed', JSON.stringify({ date: p.date, version: p.version, notes: p.notes || '', was: cur ? cur.date : '' }));
+  say('התוכן הותקן.');
+  return p;
+}
+function welcome(err){
+  const app = document.getElementById('app');
+  app.innerHTML = `<header class="bar"><div class="bar-in"><span class="bar-t">לימוד רפואה סינית</span></div></header>
+  <main id="main" class="wrap welcome" tabindex="-1"><h1 class="large">ברוכה הבאה</h1>
+  <p class="sub">כדי להתחיל צריך לטעון פעם אחת את קובץ התוכן (קובץ שמסתיים ב-<span dir="ltr">.tcm</span>) שקיבלת. אחרי זה הכל נשמר במכשיר ועובד גם בלי אינטרנט.</p>
+  <section class="card set"><label class="btn fill file">בחירת קובץ התוכן<input type="file" id="firstFile"></label><p class="status" id="firstStatus" aria-live="polite">${err ? err : ''}</p></section></main>`;
+  document.getElementById('firstFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return; const st = document.getElementById('firstStatus');
+    try { await installPack(f, st); location.hash = ''; location.reload(); } catch (x) { st.textContent = x.message || 'הטעינה נכשלה. אפשר לנסות שוב.'; }
+  });
+}
+function vnum(v){ return String(v || '').replace(/\D/g, '') || '0'; }
+(async function boot(){
+  let idx = null;
+  try { idx = await Store.index(); }
+  catch (e) { welcome('הדפדפן לא מאפשר שמירה במכשיר. אם זה מצב גלישה בסתר, כדאי לפתוח חלון רגיל. במחשב עדיף כרום או אדג׳.'); return; }
+  const hosted = /^https?:$/.test(location.protocol);
+  if (!idx && hosted) {
+    try { const r = await fetch('content.tcm', { cache: 'no-store' }); if (r.ok) { document.getElementById('app').innerHTML = '<main class="wrap welcome"><p class="card set status" aria-live="polite" id="st">מורידה את התוכן בפעם הראשונה…</p></main>'; await installPack(await r.blob(), document.getElementById('st')); idx = await Store.index(); } } catch (e) {}
+  }
+  if (!idx) { welcome(); return; }
+  const prog = await Store.progress().catch(() => null);
+  const B = { parts: idx.parts, content: {}, title: idx.title, subtitle: idx.subtitle, date: idx.date, version: idx.version, notes: idx.notes, nq: idx.nq, progress: prog };
+  startApp(B);
+  if (hosted && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  try { navigator.storage?.persist?.(); } catch (e) {}
+  if (hosted) fetch('content-version.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => { if (v && vnum(v.version) > vnum(idx.version)) window.dispatchEvent(new CustomEvent('tcm-remote-update', { detail: v })); }).catch(() => {});
+})();
+</script>
+<script>
+function startApp(B){
+const app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chById = {}; B.parts.forEach(p => p.chapters.forEach(c => { c.part = p; chById[c.num] = c; }));
+const ALL = B.parts.flatMap(p => p.chapters);
+
+/* ---------- state & persistence: on this device only, kept across content updates ---------- */
+const LS = 'tcm-progress-v1';
+let state = { learned: {}, ans: {}, t: 0 };
+let mode = 'local';
+function norm(s){ return { learned: s && s.learned || {}, ans: s && s.ans || {}, t: s && s.t || 0 }; }
+try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s) state = norm(s); } catch (e) {}
+if (B.progress && (B.progress.t || 0) > state.t) state = norm(B.progress);
+function save(){
+  state.t = Date.now();
+  try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {}
+  Store.saveProgress(state).catch(() => {});
+}
+/* answers are stored by question id (from the content file), so a content update keeps every mark
+   whose question still exists. The screens still work with the question's position: A(n)[i]. */
+function A(n){
+  const ids = (chById[n] && chById[n].qids) || [];
+  const raw = state.ans[n] || {};
+  const key = k => (typeof k === 'string' && /^\d+$/.test(k) && ids[+k]) ? ids[+k] : k;
+  return new Proxy(raw, { get: (t, k) => t[key(k)], set: (t, k, v) => { t[key(k)] = v; state.ans[n] = t; return true; }, deleteProperty: (t, k) => { delete t[key(k)]; return true; } });
+}
+window.__tcm = { getState: () => state, setState: s => { state = norm(s); save(); render(true); } };
+
+/* ---------- helpers ---------- */
+function qa(num){ const c = B.content[num]; return c ? c.qa : []; }
+function score(num){
+  const qs = qa(num), a = A(num);
+  let k = 0, u = 0; qs.forEach((_, i) => { if (a[i] === 'k') k++; else if (a[i] === 'u') u++; });
+  return { total: qs.length, k, u, open: qs.length - k - u, pct: qs.length ? Math.round(100 * k / qs.length) : null };
+}
+function level(num){ const s = score(num); if (!s.total) return ''; if (!s.k && !s.u) return 'none'; return s.pct >= 75 ? 'hi' : s.pct >= 40 ? 'mid' : 'lo'; }
+function totals(){
+  const learned = ALL.filter(c => state.learned[c.num]).length;
+  let qT = 0, qK = 0, qU = 0; ALL.forEach(c => { const s = score(c.num); qT += s.total; qK += s.k; qU += s.u; });
+  return { learned, chapters: ALL.length, qT, qK, qU };
+}
+function nextUp(){ return ALL.find(c => c.ready && !state.learned[c.num]) || ALL.find(c => !state.learned[c.num]) || null; }
+function setLearned(num, v){ if (v) state.learned[num] = true; else delete state.learned[num]; save(); }
+function saveNoteText(){ return 'ההתקדמות נשמרת במכשיר הזה ונשארת גם אחרי עדכון תוכן.'; }
+function renderSaveNote(){ const n = document.getElementById('saveNote'); if (n) n.textContent = saveNoteText(); }
+function figLabel(f){ const m = f.match(/figure_(\d+)_(\d+)/); return m ? `איור ${+m[1]}.${+m[2]}` : ''; }
+function pages(c){ return `<span class="num" dir="ltr">${c.pages[0]}–${c.pages[1]}</span>`; }
+function subsList(c){ return `<ul>${c.subs.map(s => `<li class="l${s[0]}">${esc(s[1])}</li>`).join('')}</ul>`; }
+function subsCount(c){ return c.subs.filter(s => s[0] === 1).length; }
+function termHtml(t){ return `${esc(t.he)}${t.pinyin ? ` <span class="en">${esc(t.pinyin)}</span>` : t.en ? ` <span class="en">${esc(t.en)}</span>` : ''}`; }
+function tableHtml(tb){ return `<div class="tbl"><table><thead><tr>${tb.header.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${tb.rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
+function figsHtml(fs){ return `<div class="figs">${fs.map(f => `<figure><img src="figs/${esc(f)}" alt="${figLabel(f)} מהספר" loading="lazy"><figcaption>${figLabel(f)}</figcaption></figure>`).join('')}</div>`; }
+function quizList(c){ const qs = qa(c.num), a = A(c.num); return qs.map((q, i) => ({ q, i, m: a[i] || '' })).filter(x => filter === 'all' || (filter === 'open' ? !x.m : x.m === filter)); }
+const FILTERS = [['all','כל השאלות'],['open','שלא סימנתי'],['u','שלא ידעתי'],['k','שידעתי']];
+function filterBtns(c){ const s = score(c.num), n = { all: s.total, open: s.open, u: s.u, k: s.k }; return FILTERS.map(([v,l]) => `<button data-filter="${v}" aria-pressed="${filter===v}">${l} <span class="num">${n[v]}</span></button>`).join(''); }
+function resetRow(){ return `<div class="reset" id="resetRow"><button data-reset="ask">איפוס הסימונים בפרק</button></div>`; }
+
+let filter = 'all'; const shown = {}; const ui = {};
+
+
+const nf = new Intl.NumberFormat('he-IL');
+const pf = new Intl.NumberFormat('he-IL', { style: 'percent' });
+function figsHtml(fs){ return `<div class="figs">${fs.map(g => { const isFig = /^איור/.test(g.cap); const alt = isFig ? `${g.cap} מהספר` : g.cap; return `<figure${g.w > 900 && fs.length === 1 ? ' class="wide"' : ''}><button class="fig" data-fig="${esc(g.f)}" aria-label="הגדלה: ${esc(alt)}"><img src="${g.d || 'figs/' + esc(g.f)}" alt="${esc(alt)}" width="${g.w}" height="${g.h}" loading="lazy" decoding="async"></button><figcaption>${esc(g.cap)}</figcaption></figure>`; }).join('')}</div>`; }
+const loading = {};
+function qa(num){ const c = B.content[num]; if (c) return c.qa; const ch = chById[num]; return ch && ch.nq ? Array(ch.nq).fill(null) : []; }
+function ensure(c){
+  if (B.content[c.num]) return true;
+  if (!loading[c.num]) loading[c.num] = Store.chapter(c.num).then(d => { B.content[c.num] = d; render(true); }).catch(() => { loading[c.num] = 'err'; render(true); });
+  return false;
+}
+function waitView(c, cur){ const err = loading[c.num] === 'err'; return navbar(c, cur) + `<main id="main" class="wrap" tabindex="-1"><p class="eyebrow">${chLabel(c)}</p><h1 class="large">${esc(c.he)}</h1><p class="card empty" aria-live="polite">${err ? 'לא הצלחתי לטעון את הפרק. אפשר לנסות לטעון שוב את קובץ התוכן בעמוד ההגדרות.' : 'טוען את הפרק…'}</p></main>`; }
+function chLabel(c){ return c.label === 'מבוא' ? `חלק ${c.part.num} · מבוא` : `חלק ${c.part.num} · פרק ${c.num}`; }
+function paras(t){ return String(t || '').split(/\n\s*\n/).filter(Boolean).map(x => `<p>${esc(x)}</p>`).join(''); }
+function pointHtml(pt){
+  const li = a => a && a.length ? `<ul class="kp">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  return `<div class="pt"><div class="pt-h"><span class="pt-code num" translate="no" dir="ltr">${esc(pt.code)}</span><span class="pt-name" translate="no" lang="zh-Latn">${esc(pt.pinyin || '')}</span>${pt.name_en ? `<span class="en" lang="en">${esc(pt.name_en)}</span>` : ''}</div>
+  ${pt.location_he ? `<h3>מיקום</h3><p>${esc(pt.location_he)}</p>` : ''}${pt.nature_he && pt.nature_he.length ? `<h3>אופי</h3>${li(pt.nature_he)}` : ''}${pt.actions_he && pt.actions_he.length ? `<h3>פעולות</h3>${li(pt.actions_he)}` : ''}${pt.indications_he && pt.indications_he.length ? `<h3>התוויות</h3>${li(pt.indications_he)}` : ''}${pt.needling_he ? `<h3>דיקור</h3><p>${esc(pt.needling_he)}</p>` : ''}</div>`;
+}
+function termHtml(t){ return `${esc(t.he)}${t.pinyin ? ` <span class="en" translate="no" lang="zh-Latn">${esc(t.pinyin)}</span>` : t.en ? ` <span class="en" translate="no" lang="en">${esc(t.en)}</span>` : ''}`; }
+function ring(v, max, size, label){
+  const r = 15.9155, p = max ? Math.min(100, 100 * v / max) : 0;
+  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 36 36" role="img" aria-label="${label}"><circle class="trk" cx="18" cy="18" r="${r}"/><circle class="val" cx="18" cy="18" r="${r}" stroke-dasharray="${p} ${100 - p}" stroke-dashoffset="25"/></svg>`;
+}
+const CHEV = `<svg class="chev" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M7 1 1 7l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const CHECK = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m2.5 7.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const GEAR = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>`;
+let installedMsg = null; try { installedMsg = JSON.parse(sessionStorage.getItem('tcm-installed') || 'null'); sessionStorage.removeItem('tcm-installed'); } catch (e) {}
+let remoteUpd = null;
+window.addEventListener('tcm-remote-update', e => { remoteUpd = e.detail; render(true); });
+function settingsView(){
+  const T = totals(), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  return `<header class="bar"><div class="bar-in"><a class="back" href="#home">${CHEV}<span>כל הפרקים</span></a><span class="bar-t">הגדרות</span><span class="bar-sp"></span></div></header>
+  <main id="main" class="wrap rd set-pg" tabindex="-1"><div class="col">
+  <h1 class="large">הגדרות ועדכונים</h1>
+  ${installedMsg && installedMsg.was ? `<p class="banner ok" role="status">התוכן עודכן לגרסה של ${esc(installedMsg.date)}. ההתקדמות שלך נשמרה.${installedMsg.notes ? ` מה חדש: ${esc(installedMsg.notes)}` : ''}</p>` : ''}
+  ${remoteUpd ? `<p class="banner" role="status">יש גרסת תוכן חדשה (${esc(remoteUpd.date || '')}). <button class="btn tint sm" data-set="remote">להוריד ולהתקין</button></p>` : ''}
+  <section class="card set" aria-labelledby="s1"><h2 id="s1">גרסת התוכן</h2>
+    <p>גרסה מתאריך <b>${esc(B.date || '')}</b> <span class="en num" dir="ltr">${esc(B.version || '')}</span></p>
+    <p class="muted">${nf.format(T.chapters)} פרקים · ${nf.format(T.qT)} שאלות${B.notes ? ` · ${esc(B.notes)}` : ''}</p>
+    <h3>עדכון תוכן</h3>
+    <p>קיבלת קובץ עדכון (מסתיים ב-<span dir="ltr">.tcm</span>)? בוחרים אותו כאן. התוכן מתחלף, וכל הסימונים שלך (ידעתי / לא ידעתי, פרקים שלמדתי) נשארים.</p>
+    <label class="btn fill file">בחירת קובץ עדכון<input type="file" id="packFile"></label>
+    <p class="status" id="packStatus" aria-live="polite"></p>
+  </section>
+  <section class="card set" aria-labelledby="s2"><h2 id="s2">גיבוי ההתקדמות</h2>
+    <p>ההתקדמות נשמרת במכשיר הזה בלבד. כדאי לשמור מדי פעם קובץ גיבוי, למשל לפני החלפת מכשיר. אפשר גם להעביר את ההתקדמות למכשיר אחר עם הקובץ הזה.</p>
+    <p class="muted">עד עכשיו: ${nf.format(T.learned)} פרקים שלמדתי, ${nf.format(T.qK)} שאלות שידעתי, ${nf.format(T.qU)} שלא ידעתי.</p>
+    <div class="acts"><button class="btn tint" data-set="backup">שמירת קובץ גיבוי</button><label class="btn tint file">שחזור מקובץ גיבוי<input type="file" id="restoreFile"></label></div>
+    <p class="status" id="restoreStatus" aria-live="polite"></p>
+  </section>
+  <section class="card set" aria-labelledby="s3"><h2 id="s3">התקנה במכשיר</h2>
+    ${standalone ? `<p>האפליקציה מותקנת ועובדת גם בלי אינטרנט.</p>` : `<p><b>באייפון:</b> בספארי, כפתור השיתוף ואז "הוספה למסך הבית".<br><b>באנדרואיד:</b> בכרום, תפריט שלוש הנקודות ואז "התקנת אפליקציה" או "הוספה למסך הבית".<br><b>במחשב:</b> בכרום או באדג', סמל ההתקנה בשורת הכתובת. אם פתחת את הקובץ ישירות מהמחשב, אפשר פשוט לשמור אותו בתיקייה קבועה ולפתוח אותו משם.</p>`}
+  </section></div></main>`;
+}
+function share(blob, name){
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare && /iPhone|iPad|Android/.test(navigator.userAgent) && navigator.canShare({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+function settingsClick(t, e){
+  if (t.dataset.set === 'backup') {
+    const d = new Date(), stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    share(new Blob([JSON.stringify({ format: 'tcm-progress', saved: d.toISOString(), learned: state.learned, ans: state.ans }, null, 1)], { type: 'application/json' }), `tcm-progress-${stamp}.json`);
+    return true;
+  }
+  if (t.dataset.set === 'remote') {
+    const st = document.getElementById('packStatus'); t.disabled = true;
+    fetch('content.tcm', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('ההורדה נכשלה.'); return r.blob(); }).then(b => installPack(b, st)).then(() => location.reload()).catch(x => { st.textContent = x.message || 'ההורדה נכשלה.'; t.disabled = false; });
+    return true;
+  }
+  return false;
+}
+app.addEventListener('change', async e => {
+  const t = e.target, f = t.files && t.files[0];
+  if (!f) return;
+  if (t.id === 'packFile') {
+    const st = document.getElementById('packStatus');
+    try { await installPack(f, st); location.reload(); } catch (x) { st.textContent = x.message || 'העדכון נכשל. התוכן הקודם לא נפגע אם לא הופיעה הודעת הצלחה, אפשר לנסות שוב.'; }
+  }
+  if (t.id === 'restoreFile') {
+    const st = document.getElementById('restoreStatus');
+    try {
+      const s = JSON.parse(await f.text());
+      if (!s || s.format !== 'tcm-progress') throw 0;
+      const m = { learned: { ...state.learned, ...s.learned }, ans: { ...state.ans } };
+      for (const k in s.ans || {}) m.ans[k] = { ...(state.ans[k] || {}), ...s.ans[k] };
+      state = norm(m); save(); st.textContent = 'ההתקדמות שוחזרה ומוזגה עם מה שכבר היה במכשיר.'; setTimeout(() => render(true), 1200);
+    } catch (x) { st.textContent = 'זה לא נראה כמו קובץ גיבוי של האפליקציה.'; }
+  }
+});
+function navbar(c, cur){
+  if (!c) return `<header class="bar"><div class="bar-in"><span class="bar-t">${esc(B.title || 'יסודות הרפואה הסינית')}</span><span class="bar-sp"></span><a class="gear" href="#settings" aria-label="הגדרות ועדכונים">${GEAR}</a></div></header>`;
+  return `<header class="bar"><div class="bar-in"><a class="back" href="#home">${CHEV}<span>כל הפרקים</span></a><span class="bar-t">${c.label === 'מבוא' ? 'מבוא' : 'פרק ' + c.num}</span><span class="bar-sp"></span></div>
+  <nav class="seg" aria-label="מצב לימוד"><a href="#summary-${c.num}" ${cur==='summary'?'aria-current="page"':''}>תקציר</a><a href="#quiz-${c.num}" ${cur==='quiz'?'aria-current="page"':''}>שאלות</a></nav></header>`;
+}
+function check(c){ const done = !!state.learned[c.num]; return `<span class="ck"><input type="checkbox" id="l-${c.num}" data-learn="${c.num}" ${done?'checked':''} aria-label="למדתי: ${esc(c.he)}"><span class="box" aria-hidden="true">${CHECK}</span></span>`; }
+function home(){
+  const T = totals(), nx = nextUp();
+  let h = navbar() + `<main id="main" class="wrap" tabindex="-1">
+  <h1 class="large">${esc(B.title || 'יסודות הרפואה הסינית')}</h1>
+  <p class="sub">${esc(B.subtitle || '')}</p>
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="hero-ring">${ring(T.learned, T.chapters, 92, `${T.learned} מתוך ${T.chapters} פרקים נלמדו`)}<span class="hero-n num"><b>${nf.format(T.learned)}</b><small>מתוך ${nf.format(T.chapters)}</small></span></div>
+    <div class="hero-tx">${nx ? `<span class="eyebrow">ממשיכים מכאן</span><h2 id="hero-h">${nx.label === 'מבוא' ? '' : 'פרק ' + nx.num + ': '}${esc(nx.he)}</h2>
+      <div class="acts">${nx.ready ? `<a class="btn fill" href="#summary-${nx.num}">לקרוא את התקציר</a><a class="btn tint" href="#quiz-${nx.num}">שאלות לתרגול</a>` : `<span class="soon">התקציר של הפרק הזה בהכנה</span>`}</div>`
+      : `<h2 id="hero-h">סיימת את כל הפרקים</h2>`}</div>
+  </section>
+  <div class="stats"><div class="stat"><span class="sl">פרקים שלמדתי</span><b class="num">${nf.format(T.learned)} <small>מתוך ${nf.format(T.chapters)}</small></b></div><div class="stat"><span class="sl">שאלות שידעתי</span><b class="num">${nf.format(T.qK)} <small>מתוך ${nf.format(T.qT)}</small></b></div></div>
+  <p class="note" id="saveNote" aria-live="polite">${saveNoteText()} <a href="#settings">גרסת תוכן ${esc(B.date || '')} · עדכון וגיבוי</a></p>
+  <nav class="chips" aria-label="מעבר לחלק בספר">${B.parts.map(p => `<a href="#home" data-goto="part-${p.num}"><span class="num">${p.num}</span> ${esc(p.he)}</a>`).join('')}</nav>`;
+  B.parts.forEach(p => {
+    const pl = p.chapters.filter(c => state.learned[c.num]).length;
+    h += `<section class="grp" id="part-${p.num}" aria-labelledby="ph-${p.num}"><div class="grp-h"><h2 id="ph-${p.num}">חלק ${p.num}: ${esc(p.he)}</h2><span class="num">${nf.format(pl)}/${nf.format(p.chapters.length)}</span></div><ul class="list">`;
+    p.chapters.forEach(c => {
+      const s = score(c.num), lv = level(c.num), done = !!state.learned[c.num];
+      h += `<li class="row${done?' done':''}${c.ready?'':' idle'}">
+        <div class="row-main">${check(c)}
+          ${c.ready ? `<a class="row-link" href="#summary-${c.num}">` : `<div class="row-link">`}
+            <span class="n num${c.label === 'מבוא' ? ' intro' : ''}">${c.label === 'מבוא' ? 'מבוא' : c.num}</span>
+            <span class="row-tx"><span class="t">${esc(c.he)}</span><span class="m"><span class="en" translate="no" lang="en">${esc(c.en)}</span> · עמ' ${pages(c)}</span></span>
+            ${lv && lv !== 'none' ? `<span class="pill ${lv}">ידעתי ${pf.format(s.pct/100)}</span>` : ''}
+            ${c.ready ? `${CHEV}</a>` : `<span class="soon">בהכנה</span></div>`}
+        </div>
+        ${c.subs.length ? `<details class="subs" data-ch="${c.num}"><summary>${subsCount(c)} כותרות משנה</summary>${subsList(c)}</details>` : ''}
+      </li>`;
+    });
+    h += `</ul></section>`;
+  });
+  return h + `</main>`;
+}
+function doneBox(c){ const d = !!state.learned[c.num]; return `<div class="donebox"><label class="done-l">${check(c)}<span>סיימתי ללמוד את הפרק</span></label><a class="btn tint" href="#home">חזרה לכל הפרקים</a></div>`; }
+function summary(c){
+  if (!ensure(c)) return waitView(c, 'summary');
+  const units = B.content[c.num].units;
+  let h = navbar(c, 'summary') + `<main id="main" class="wrap rd" tabindex="-1"><div class="col">
+  <p class="eyebrow">${chLabel(c)}</p><h1 class="large">${esc(c.he)}</h1><p class="sub en" translate="no" lang="en">${esc(c.en)}</p>
+  <details class="toc-m"><summary>${nf.format(units.length)} יחידות בפרק</summary><ol>${units.map((u,i) => `<li><a href="#summary-${c.num}" data-goto="u${i}">${esc(u.title_he)}</a></li>`).join('')}</ol></details>`;
+  units.forEach((u, i) => {
+    h += `<article class="card unit" id="u${i}" aria-labelledby="uh${i}"><span class="uid num" translate="no">${esc(u.id)} · עמ' ${esc(u.pages)}</span><h2 id="uh${i}">${esc(u.title_he)}</h2><div class="txt">${paras(u.summary_he)}</div>`;
+    if (u.point) h += pointHtml(u.point);
+    const kp = u.remember_he && u.remember_he.length ? u.remember_he : u.key_points_he;
+    if (kp && kp.length) h += `<h3>${u.remember_he ? 'לזכור' : 'נקודות מפתח'}</h3><ul class="kp">${kp.map(k => `<li>${esc(k)}</li>`).join('')}</ul>`;
+    if (u.table) h += tableHtml(u.table);
+    if (u.figs && u.figs.length) h += figsHtml(u.figs);
+    if (u.clinical_he) h += `<div class="clin"><b>בקליניקה</b><p>${esc(u.clinical_he)}</p></div>`;
+    if (u.quote) h += `<blockquote lang="en" dir="ltr">“${esc(u.quote.en)}”<cite>${esc(u.quote.source)}</cite></blockquote>`;
+    if (u.terms && u.terms.length) h += `<div class="terms">${u.terms.map(t => `<span class="term">${termHtml(t)}</span>`).join('')}</div>`;
+    h += `</article>`;
+  });
+  h += doneBox(c) + `</div><nav class="toc" aria-label="יחידות בפרק"><b>יחידות בפרק</b><ol>${units.map((u,i) => `<li><a href="#summary-${c.num}" data-goto="u${i}">${esc(u.title_he)}</a></li>`).join('')}</ol></nav></main>`;
+  return h;
+}
+ui.idx = {}; ui.pick = {};
+function quiz(c){
+  if (!ensure(c)) return waitView(c, 'quiz');
+  const s = score(c.num), list = quizList(c), a = A(c.num);
+  if (ui.idx[c.num] == null) { const f = list.findIndex(x => !x.m); ui.idx[c.num] = f < 0 ? 0 : f; }
+  let idx = Math.min(ui.idx[c.num] || 0, Math.max(0, list.length - 1)); ui.idx[c.num] = idx;
+  let h = navbar(c, 'quiz') + `<main id="main" class="wrap qz" tabindex="-1">
+  <p class="eyebrow">${chLabel(c)}</p><h1 class="large">${esc(c.he)}</h1>
+  <div class="qstat">${ring(s.k, s.total, 56, `ידעתי ${s.k} מתוך ${s.total}`)}<dl><div><dt>ידעתי</dt><dd class="num k">${nf.format(s.k)}</dd></div><div><dt>לא ידעתי</dt><dd class="num u">${nf.format(s.u)}</dd></div><div><dt>לא סימנתי</dt><dd class="num">${nf.format(s.open)}</dd></div></dl></div>
+  <div class="filters" role="group" aria-label="סינון שאלות">${filterBtns(c)}</div>
+  ${list.length <= 40 ? `<div class="dots" role="group" aria-label="מעבר לשאלה">${qa(c.num).map((_, i) => { const j = list.findIndex(x => x.i === i); return j < 0 ? '' : `<button class="${a[i]||''}" data-jump="${j}" aria-current="${j===idx}" aria-label="שאלה ${i+1}${a[i]==='k'?', ידעתי':a[i]==='u'?', לא ידעתי':''}"></button>`; }).join('')}</div>` : `<div class="pbar" role="img" aria-label="ידעתי ${s.k}, לא ידעתי ${s.u}, מתוך ${s.total}"><i class="k" style="width:${100*s.k/s.total}%"></i><i class="u" style="width:${100*s.u/s.total}%"></i></div>`}`;
+  if (!list.length) h += `<p class="card empty">אין שאלות בסינון הזה. אפשר לבחור סינון אחר למעלה.</p>`;
+  else {
+    const { q, i, m } = list[idx], key = c.num + ':' + i, open = shown[key] ?? !!m, mcq = !!q.o;
+    const pick = ui.pick[key];
+    h += `<section class="card qcard ${m}" aria-live="polite" aria-label="שאלה ${i + 1}"><div class="qn"><span>שאלה ${i + 1}${mcq ? ' · בחירה מרובה' : ''}${m ? ` · <b class="was ${m}">סימנת: ${m === 'k' ? 'ידעתי' : 'לא ידעתי'}</b>` : ''}</span><span class="num">${nf.format(idx + 1)} מתוך ${nf.format(list.length)}</span></div>
+      <p class="qt">${esc(q.q)}</p>${q.figs ? figsHtml(q.figs) : ''}`;
+    if (mcq) {
+      const done = open || pick != null;
+      h += `<div class="opts" role="group" aria-label="תשובות אפשריות">${q.o.map((o, j) => { const st = done ? (j === q.c ? ' ok' : j === pick ? ' bad' : '') : ''; return `<button class="opt${st}" data-opt="${j}" data-key="${key}" data-i="${i}" ${done ? 'aria-disabled="true"' : ''}><span class="ol" aria-hidden="true">${'אבגדהו'[j] || j + 1}</span><span>${esc(o)}</span>${st === ' ok' ? '<span class="vh">, התשובה הנכונה</span>' : st === ' bad' ? '<span class="vh">, הבחירה שלך</span>' : ''}</button>`; }).join('')}</div>`;
+      if (done) h += `<div class="ans"><span class="al">${pick == null ? 'התשובה' : pick === q.c ? 'נכון' : 'לא נכון'}</span>${q.a ? `<p>${esc(q.a)}</p>` : ''}</div>
+      <div class="marks"><button class="mk k" data-mark="${i}" data-v="k" data-adv="1" aria-pressed="${m==='k'}">ידעתי</button><button class="mk u" data-mark="${i}" data-v="u" data-adv="1" aria-pressed="${m==='u'}">לא ידעתי</button></div>`;
+      else h += `<button class="reveal plain" data-reveal="${key}">להציג את התשובה בלי לבחור</button>`;
+      h += `</section>`;
+    } else {
+      h += `${open ? `<div class="ans"><span class="al">תשובה</span><p>${esc(q.a)}</p></div>
+      <div class="marks"><button class="mk k" data-mark="${i}" data-v="k" data-adv="1" aria-pressed="${m==='k'}">ידעתי</button><button class="mk u" data-mark="${i}" data-v="u" data-adv="1" aria-pressed="${m==='u'}">לא ידעתי</button></div>
+      <button class="reveal plain" data-reveal="${key}">הסתרת התשובה</button>` : `<button class="reveal btn fill" data-reveal="${key}">הצגת התשובה</button>`}
+    </section>`;
+    }
+    h += `
+    <div class="qnav"><button class="btn tint" data-step="-1" ${idx===0?'disabled':''}>הקודמת</button><button class="btn tint" data-step="1" ${idx>=list.length-1?'disabled':''}>הבאה</button></div>
+    <p class="hint">במקלדת: רווח מציג את התשובה, 1 ידעתי, 2 לא ידעתי (בשאלות בחירה: 1–4 בוחרים תשובה), חיצים למעבר בין שאלות.</p>`;
+  }
+  return h + resetRow() + doneBox(c) + `</main>`;
+}
+let lastSig = '';
+function afterRender(r){
+  document.title = r.view === 'home' ? (B.title || 'יסודות הרפואה הסינית') : r.view === 'settings' ? 'הגדרות ועדכונים' : `פרק ${r.c.num}: ${r.c.he} · ${r.view === 'quiz' ? 'שאלות' : 'תקציר'}`;
+  const sig = r.view + (r.c ? r.c.num : '');
+  if (lastSig && sig !== lastSig) document.getElementById('main')?.focus({ preventScroll: true });
+  lastSig = sig;
+  ui.io?.disconnect();
+  const h1 = app.querySelector('h1.large');
+  if (h1 && 'IntersectionObserver' in window) { ui.io = new IntersectionObserver(([en]) => document.documentElement.classList.toggle('scrolled', !en.isIntersecting), { rootMargin: '-60px 0px 0px 0px' }); ui.io.observe(h1); }
+}
+(function lightbox(){
+  const lb = document.getElementById('lb');
+  lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', 'איור מוגדל');
+  const x = document.createElement('button'); x.className = 'lb-x'; x.setAttribute('aria-label', 'סגירת האיור'); x.textContent = '×'; lb.prepend(x);
+  let opener = null;
+  new MutationObserver(() => { if (lb.hidden) { opener?.focus(); } else { x.focus(); } }).observe(lb, { attributes: true, attributeFilter: ['hidden'] });
+  ui.openFig = (btn) => { opener = btn; const im = btn.querySelector('img'); lb.querySelector('img').src = im.src; lb.querySelector('img').alt = im.alt; lb.hidden = false; };
+})();
+function extraClick(t, r, e){
+  if (t.dataset.fig) { ui.openFig(t); return true; }
+  if (t.tagName === 'IMG' && t.closest('.fig')) { ui.openFig(t.closest('.fig')); return true; }
+  if (t.dataset.goto) { const d = t.closest('details.toc-m'); if (d) d.open = false; }
+  if (r.view !== 'quiz') return false;
+  const n = r.c.num;
+  if (t.dataset.opt) {
+    if (t.getAttribute('aria-disabled') === 'true') return true;
+    const key = t.dataset.key, i = t.dataset.i, j = +t.dataset.opt, q = qa(n)[i];
+    ui.pick[key] = j; const a = A(n); a[i] = j === q.c ? 'k' : 'u';
+    save(); render(true); app.querySelector('.qcard .ans')?.focus?.(); return true;
+  }
+  if (t.dataset.jump) { ui.idx[n] = +t.dataset.jump; render(true); app.querySelector('.dots [aria-current="true"]')?.focus(); return true; }
+  if (t.dataset.step) { ui.idx[n] = (ui.idx[n] || 0) + +t.dataset.step; render(true); return true; }
+  if (t.dataset.mark && t.dataset.adv) {
+    const i = t.dataset.mark, v = t.dataset.v, a = A(n);
+    const was = a[i]; if (was === v) delete a[i]; else a[i] = v;
+    if (was !== v && filter === 'all') ui.idx[n] = Math.min((ui.idx[n] || 0) + 1, qa(n).length - 1);
+    save(); render(true); return true;
+  }
+  if (t.dataset.reveal) { const rk = t.dataset.reveal, [rn, ri] = rk.split(':'); shown[rk] = !(shown[rk] ?? !!A(rn)[ri]); render(true); app.querySelector(shown[t.dataset.reveal] ? '.mk.k' : '.qcard .reveal')?.focus({ preventScroll: true }); return true; }
+  return false;
+}
+function extraKey(e, r){
+  if (r.view !== 'quiz' || e.target.closest('input,textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
+  const press = sel => { const b = app.querySelector(sel); if (b && !b.disabled) { e.preventDefault(); b.click(); } };
+  if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') press('.qcard .reveal'); }
+  else if (e.key === 'ArrowLeft') press('[data-step="1"]');
+  else if (e.key === 'ArrowRight') press('[data-step="-1"]');
+  else if (/^[1-6]$/.test(e.key) && app.querySelector('.opt:not([aria-disabled])')) press(`.opt[data-opt="${+e.key - 1}"]`);
+  else if (e.key === '1') press('.mk.k');
+  else if (e.key === '2') press('.mk.u');
+}
+
+document.querySelector('[data-skip]').addEventListener('click', e => { e.preventDefault(); document.getElementById('main')?.focus(); });
+
+
+/* ---------- router ---------- */
+function parse(){
+  const m = (location.hash || '').match(/^#(summary|quiz)-([a-z0-9]+(?:-\d+)?)$/);
+  if (m && chById[m[2]] && chById[m[2]].ready) return { view: m[1], c: chById[m[2]] };
+  if (location.hash === '#settings') return { view: 'settings' };
+  return { view: 'home' };
+}
+let last = '';
+function render(keepScroll){
+  const r = parse(), y = window.scrollY;
+  const openSubs = [...document.querySelectorAll('details.subs[open]')].map(d => d.dataset.ch);
+  document.documentElement.dataset.view = r.view;
+  app.innerHTML = r.view === 'summary' ? summary(r.c) : r.view === 'quiz' ? quiz(r.c) : r.view === 'settings' ? settingsView() : home();
+  openSubs.forEach(n => { const el = app.querySelector(`details.subs[data-ch="${n}"]`); if (el) el.open = true; });
+  const sig = r.view + (r.c ? r.c.num : '');
+  if (keepScroll || sig === last) window.scrollTo(0, y); else window.scrollTo(0, 0);
+  last = sig;
+  if (typeof afterRender === 'function') afterRender(r);
+}
+window.addEventListener('hashchange', () => { filter = 'all'; render(); });
+
+app.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.learn) { setLearned(t.dataset.learn, t.checked); render(true); }
+});
+app.addEventListener('click', e => {
+  const t = e.target.closest('button,a,img');
+  if (!t) return;
+  const r = parse();
+  if (typeof extraClick === 'function' && extraClick(t, r, e)) return;
+  if (r.view === 'settings' && settingsClick(t, e)) return;
+  if (t.dataset.goto) { e.preventDefault(); document.getElementById(t.dataset.goto)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); return; }
+  if (t.tagName === 'IMG' && t.closest('.figs')) { const lb = document.getElementById('lb'); lb.querySelector('img').src = t.src; lb.querySelector('img').alt = t.alt; lb.hidden = false; return; }
+  if (t.dataset.filter) { filter = t.dataset.filter; render(true); return; }
+  if (t.dataset.reveal) { shown[t.dataset.reveal] = !shown[t.dataset.reveal]; render(true); return; }
+  if (t.dataset.mark && r.c) {
+    const n = r.c.num, i = t.dataset.mark, v = t.dataset.v;
+    const a = A(n);
+    if (a[i] === v) delete a[i]; else a[i] = v;
+    save(); render(true); return;
+  }
+  if (t.dataset.reset && r.c) {
+    const row = document.getElementById('resetRow');
+    if (t.dataset.reset === 'ask') { row.innerHTML = `<span>למחוק את כל הסימונים בפרק הזה?</span><button class="yes" data-reset="yes">כן, לאפס</button><button data-reset="no">ביטול</button>`; return; }
+    if (t.dataset.reset === 'yes') { delete state.ans[r.c.num]; save(); }
+    render(true); return;
+  }
+});
+document.getElementById('lb').addEventListener('click', e => { e.currentTarget.hidden = true; });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('lb').hidden = true;
+  if (typeof extraKey === 'function') extraKey(e, parse());
+});
+render();
+}
+</script>
+</body>
+</html>

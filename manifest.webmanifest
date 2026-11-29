@@ -1,0 +1,13 @@
+{
+  "name": "לימוד רפואה סינית",
+  "short_name": "לימוד TCM",
+  "description": "יסודות הרפואה הסינית: תקצירים ושאלות לתרגול, עובד גם בלי אינטרנט",
+  "lang": "he", "dir": "rtl",
+  "start_url": "./", "scope": "./", "display": "standalone",
+  "background_color": "#F2F2F7", "theme_color": "#0B7A62",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
