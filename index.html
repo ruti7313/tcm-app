@@ -305,6 +305,9 @@ figure.wide{grid-column:1/-1}
 .banner.ok{background:var(--green-soft)}
 .btn.sm{min-height:36px;padding:0 12px;margin-inline-start:6px}
 .welcome .set{max-width:560px}
+.lbl{display:block;font-weight:600;margin-bottom:6px}
+.inp{width:100%;box-sizing:border-box;min-height:48px;border-radius:12px;border:1px solid var(--sep);background:var(--bg);color:var(--label);font-size:1.0625rem;padding:0 14px;margin-bottom:12px}
+.inp:focus{outline:3px solid var(--tint);outline-offset:1px}
 </style>
 </head>
 <body>
@@ -355,6 +358,53 @@ const Store = (() => {
   return { get, put, chapter, importPack, index: () => get('meta', 'index'), progress: () => get('progress', 'state'), saveProgress: s => put('progress', 'state', JSON.parse(JSON.stringify(s))) };
 })();
 
+/* ---------- users & online progress (Google Sheet server) ---------- */
+const SERVER = 'https://script.google.com/macros/s/AKfycbyuXw9Zk8jVGw9Nch-ZAH9CivOo2AEmFZRAOA6DGmfJqiwXx8Yz-AUDuTXK3zk3X6mn/exec';
+const HAS_SERVER = /^https:\/\/script\.google/.test(SERVER);
+const USER_KEY = 'tcm-user';
+function getUser(){ try { return JSON.parse(localStorage.getItem(USER_KEY) || 'null'); } catch (e) { return null; } }
+function deviceName(){ const u = navigator.userAgent; const k = /iPhone/.test(u) ? 'אייפון' : /iPad/.test(u) ? 'אייפד' : /Android/.test(u) ? 'אנדרואיד' : /Mac/.test(u) ? 'מק' : /Windows/.test(u) ? 'Windows' : 'אחר'; const s = matchMedia('(display-mode: standalone)').matches || navigator.standalone ? ' · מותקנת' : ''; return k + s; }
+async function api(body){
+  const r = await fetch(SERVER, { method: 'POST', body: JSON.stringify({ ...body, device: deviceName() }) });
+  if (!r.ok) throw new Error('net');
+  return r.json();
+}
+function mergeProgress(a, b){
+  a = a || {}; b = b || {};
+  const [top, base] = (a.t || 0) >= (b.t || 0) ? [a, b] : [b, a];
+  const o = { learned: { ...(base.learned || {}), ...(top.learned || {}) }, ans: {}, t: Math.max(a.t || 0, b.t || 0) };
+  const keys = new Set([...Object.keys(base.ans || {}), ...Object.keys(top.ans || {})]);
+  keys.forEach(k => { o.ans[k] = { ...((base.ans || {})[k] || {}), ...((top.ans || {})[k] || {}) }; });
+  return o;
+}
+function readLocalProgress(){ try { return JSON.parse(localStorage.getItem('tcm-progress-v1') || 'null'); } catch (e) { return null; } }
+async function writeLocalProgress(p){ try { localStorage.setItem('tcm-progress-v1', JSON.stringify(p)); } catch (e) {} await Store.saveProgress(p).catch(() => {}); }
+function loginScreen(msg){
+  const app = document.getElementById('app');
+  app.innerHTML = `<header class="bar"><div class="bar-in"><span class="bar-t">לימוד רפואה סינית</span></div></header>
+  <main id="main" class="wrap welcome" tabindex="-1"><h1 class="large">כניסה</h1>
+  <p class="sub">מקלידים את קוד הכניסה האישי שקיבלת מרותי. צריך לעשות את זה רק פעם אחת בכל מכשיר.</p>
+  <form class="card set" id="loginForm"><label class="lbl" for="code">קוד כניסה</label>
+  <input id="code" class="inp" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required>
+  <button class="btn fill" type="submit">כניסה</button><p class="status" id="loginStatus" aria-live="polite">${msg || ''}</p></form></main>`;
+  const f = document.getElementById('loginForm'), st = document.getElementById('loginStatus');
+  document.getElementById('code').focus();
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = document.getElementById('code').value.trim();
+    if (!code) return;
+    st.textContent = 'בודקת…'; f.querySelector('button').disabled = true;
+    try {
+      const r = await api({ action: 'login', code });
+      if (!r.ok) { st.textContent = r.error === 'bad-code' ? 'הקוד לא נמצא. כדאי לבדוק אותו מול מה שקיבלת.' : 'משהו השתבש. אפשר לנסות שוב.'; f.querySelector('button').disabled = false; return; }
+      localStorage.setItem(USER_KEY, JSON.stringify({ code, name: r.name }));
+      const merged = mergeProgress(readLocalProgress(), r.progress);
+      await writeLocalProgress(merged);
+      localStorage.setItem('tcm-dirty', '1');
+      location.reload();
+    } catch (x) { st.textContent = 'אין חיבור לאינטרנט. הכניסה הראשונה צריכה אינטרנט.'; f.querySelector('button').disabled = false; }
+  });
+}
 /* ---------- reading an update file (.tcm = gzip JSON) ---------- */
 async function readPack(blob){
   const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
@@ -401,6 +451,7 @@ function vnum(v){ return String(v || '').replace(/\D/g, '') || '0'; }
     try { const r = await fetch('content.tcm', { cache: 'no-store' }); if (r.ok) { document.getElementById('app').innerHTML = '<main class="wrap welcome"><p class="card set status" aria-live="polite" id="st">מורידה את התוכן בפעם הראשונה…</p></main>'; await installPack(await r.blob(), document.getElementById('st')); idx = await Store.index(); } } catch (e) {}
   }
   if (!idx) { welcome(); return; }
+  if (HAS_SERVER && !getUser()) { loginScreen(); return; }
   const prog = await Store.progress().catch(() => null);
   const B = { parts: idx.parts, content: {}, title: idx.title, subtitle: idx.subtitle, date: idx.date, version: idx.version, notes: idx.notes, nq: idx.nq, progress: prog };
   startApp(B);
@@ -427,6 +478,7 @@ function save(){
   state.t = Date.now();
   try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {}
   Store.saveProgress(state).catch(() => {});
+  if (typeof queuePush === 'function') queuePush();
 }
 /* answers are stored by question id (from the content file), so a content update keeps every mark
    whose question still exists. The screens still work with the question's position: A(n)[i]. */
@@ -437,6 +489,35 @@ function A(n){
   return new Proxy(raw, { get: (t, k) => t[key(k)], set: (t, k, v) => { t[key(k)] = v; state.ans[n] = t; return true; }, deleteProperty: (t, k) => { delete t[key(k)]; return true; } });
 }
 window.__tcm = { getState: () => state, setState: s => { state = norm(s); save(); render(true); } };
+
+/* ---------- sending progress to the server ---------- */
+let syncTimer = null, syncNote = '';
+const user = HAS_SERVER ? getUser() : null;
+function progSummary(){
+  const T = totals(), chapters = {};
+  ALL.forEach(c => { const s = score(c.num); if (s.k || s.u || state.learned[c.num]) chapters[c.num] = [s.k, s.u, s.total, state.learned[c.num] ? 1 : 0]; });
+  const r = parse(), last = r.c ? (r.c.label === 'מבוא' ? 'מבוא חלק ' + r.c.part.num : 'פרק ' + r.c.num) : (localStorage.getItem('tcm-last') || '');
+  if (r.c) localStorage.setItem('tcm-last', last);
+  return { learned: T.learned, k: T.qK, u: T.qU, last, chapters };
+}
+async function pushNow(){
+  if (!user || !navigator.onLine) return;
+  try {
+    const r = await api({ action: 'save', code: user.code, progress: state, summary: progSummary() });
+    if (r.ok) { localStorage.removeItem('tcm-dirty'); syncNote = ''; }
+    else if (r.error === 'bad-code') { syncNote = 'הקוד שלך כבר לא פעיל. ההתקדמות נשמרת רק במכשיר.'; }
+  } catch (e) { syncNote = ''; }
+}
+function queuePush(){ if (!user) return; localStorage.setItem('tcm-dirty', '1'); clearTimeout(syncTimer); syncTimer = setTimeout(pushNow, 3000); }
+window.addEventListener('online', () => { if (localStorage.getItem('tcm-dirty')) pushNow(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && localStorage.getItem('tcm-dirty')) { clearTimeout(syncTimer); pushNow(); } });
+if (user && navigator.onLine) {
+  api({ action: 'login', code: user.code }).then(r => {
+    if (!r.ok) { if (r.error === 'bad-code') { syncNote = 'הקוד שלך כבר לא פעיל. ההתקדמות נשמרת רק במכשיר.'; } return; }
+    if (r.progress && (r.progress.t || 0) > (state.t || 0)) { state = norm(mergeProgress(state, r.progress)); try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} Store.saveProgress(state).catch(() => {}); render(true); }
+    if (localStorage.getItem('tcm-dirty')) pushNow();
+  }).catch(() => {});
+}
 
 /* ---------- helpers ---------- */
 function qa(num){ const c = B.content[num]; return c ? c.qa : []; }
@@ -453,7 +534,7 @@ function totals(){
 }
 function nextUp(){ return ALL.find(c => c.ready && !state.learned[c.num]) || ALL.find(c => !state.learned[c.num]) || null; }
 function setLearned(num, v){ if (v) state.learned[num] = true; else delete state.learned[num]; save(); }
-function saveNoteText(){ return 'ההתקדמות נשמרת במכשיר הזה ונשארת גם אחרי עדכון תוכן.'; }
+function saveNoteText(){ return syncNote || (user ? `שלום ${user.name}. ההתקדמות נשמרת במכשיר ונשלחת לרותי כשיש אינטרנט.` : 'ההתקדמות נשמרת במכשיר הזה ונשארת גם אחרי עדכון תוכן.'); }
 function renderSaveNote(){ const n = document.getElementById('saveNote'); if (n) n.textContent = saveNoteText(); }
 function figLabel(f){ const m = f.match(/figure_(\d+)_(\d+)/); return m ? `איור ${+m[1]}.${+m[2]}` : ''; }
 function pages(c){ return `<span class="num" dir="ltr">${c.pages[0]}–${c.pages[1]}</span>`; }
@@ -514,6 +595,7 @@ function settingsView(){
     <label class="btn fill file">בחירת קובץ עדכון<input type="file" id="packFile"></label>
     <p class="status" id="packStatus" aria-live="polite"></p>
   </section>
+  ${user ? `<section class="card set" aria-labelledby="s0"><h2 id="s0">החשבון שלי</h2><p>מחוברת בתור <b>${esc(user.name)}</b>. ההתקדמות נשמרת גם אצל רותי, ומופיעה בכל מכשיר שבו נכנסת עם אותו קוד.</p><p class="muted">${localStorage.getItem('tcm-dirty') ? 'יש שינויים שעוד לא נשלחו. הם יישלחו כשיהיה אינטרנט.' : 'הכל נשלח.'}</p><div class="acts"><button class="btn tint" data-set="logout">יציאה מהחשבון</button></div><p class="status" id="logoutStatus" aria-live="polite"></p></section>` : ''}
   <section class="card set" aria-labelledby="s2"><h2 id="s2">גיבוי ההתקדמות</h2>
     <p>ההתקדמות נשמרת במכשיר הזה בלבד. כדאי לשמור מדי פעם קובץ גיבוי, למשל לפני החלפת מכשיר. אפשר גם להעביר את ההתקדמות למכשיר אחר עם הקובץ הזה.</p>
     <p class="muted">עד עכשיו: ${nf.format(T.learned)} פרקים שלמדתי, ${nf.format(T.qK)} שאלות שידעתי, ${nf.format(T.qU)} שלא ידעתי.</p>
@@ -533,6 +615,13 @@ function settingsClick(t, e){
   if (t.dataset.set === 'backup') {
     const d = new Date(), stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     share(new Blob([JSON.stringify({ format: 'tcm-progress', saved: d.toISOString(), learned: state.learned, ans: state.ans }, null, 1)], { type: 'application/json' }), `tcm-progress-${stamp}.json`);
+    return true;
+  }
+  if (t.dataset.set === 'logout') {
+    const st = document.getElementById('logoutStatus');
+    if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'כן, לצאת'; st.textContent = 'ההתקדמות תישאר שמורה אצל רותי, ותחזור כשתיכנסי שוב. במכשיר הזה היא תימחק.'; return true; }
+    t.disabled = true; st.textContent = 'שולחת את ההתקדמות האחרונה…';
+    pushNow().finally(async () => { localStorage.removeItem(USER_KEY); localStorage.removeItem(LS); localStorage.removeItem('tcm-dirty'); await Store.saveProgress({ learned: {}, ans: {}, t: 0 }).catch(() => {}); location.hash = ''; location.reload(); });
     return true;
   }
   if (t.dataset.set === 'remote') {
