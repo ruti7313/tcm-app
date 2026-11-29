@@ -305,6 +305,12 @@ figure.wide{grid-column:1/-1}
 .banner.ok{background:var(--green-soft)}
 .btn.sm{min-height:36px;padding:0 12px;margin-inline-start:6px}
 .welcome .set{max-width:560px}
+.ans ol,.ans ul,.more ol,.more ul{margin:6px 0;padding-inline-start:1.4em}
+.ans li,.more li{margin:3px 0;font-size:1.0625rem;line-height:1.7}
+.more p{font-size:1.0625rem;line-height:1.7}
+.more{margin-top:12px;border-top:1px solid var(--sep);padding-top:12px}
+.more .al{display:block;font-weight:700;color:var(--tint);margin-bottom:4px}
+.more p{margin:6px 0}
 .lbl{display:block;font-weight:600;margin-bottom:6px}
 .inp{width:100%;box-sizing:border-box;min-height:48px;border-radius:12px;border:1px solid var(--sep);background:var(--bg);color:var(--label);font-size:1.0625rem;padding:0 14px;margin-bottom:12px}
 .inp:focus{outline:3px solid var(--tint);outline-offset:1px}
@@ -711,6 +717,24 @@ function summary(c){
   h += doneBox(c) + `</div><nav class="toc" aria-label="יחידות בפרק"><b>יחידות בפרק</b><ol>${units.map((u,i) => `<li><a href="#summary-${c.num}" data-goto="u${i}">${esc(u.title_he)}</a></li>`).join('')}</ol></nav></main>`;
   return h;
 }
+/* light markdown for answers and explanations: paragraphs, "- " bullets, "1. " numbered, **bold** */
+function inl(t){ return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }
+function md(t){
+  const lines = String(t || '').replace(/\r/g, '').split('\n'); let h = '', list = null, para = [];
+  const flushP = () => { if (para.length) { h += `<p>${inl(para.join(' '))}</p>`; para = []; } };
+  const flushL = () => { if (list) { h += `<${list.t}>${list.items.map(x => `<li>${inl(x)}</li>`).join('')}</${list.t}>`; list = null; } };
+  for (const raw of lines) {
+    const l = raw.trim(), b = l.match(/^[-•*]\s+(.*)/), n = l.match(/^\d+[.)]\s+(.*)/);
+    if (b || n) { flushP(); const t = b ? 'ul' : 'ol'; if (!list || list.t !== t) { flushL(); list = { t, items: [] }; } list.items.push((b || n)[1]); }
+    else if (!l) { flushP(); flushL(); }
+    else { if (list && /^\s{2,}/.test(raw)) { list.items[list.items.length - 1] += ' ' + l; continue; } flushL(); para.push(l); }
+  }
+  flushP(); flushL(); return h;
+}
+function moreHtml(q){
+  if (!q.m && !(q.mfigs && q.mfigs.length)) return '';
+  return `<div class="more"><span class="al">הסבר מורחב</span>${md(q.m)}${q.mfigs && q.mfigs.length ? figsHtml(q.mfigs) : ''}</div>`;
+}
 ui.idx = {}; ui.pick = {};
 function quiz(c){
   if (!ensure(c)) return waitView(c, 'quiz');
@@ -731,12 +755,12 @@ function quiz(c){
     if (mcq) {
       const done = open || pick != null;
       h += `<div class="opts" role="group" aria-label="תשובות אפשריות">${q.o.map((o, j) => { const st = done ? (j === q.c ? ' ok' : j === pick ? ' bad' : '') : ''; return `<button class="opt${st}" data-opt="${j}" data-key="${key}" data-i="${i}" ${done ? 'aria-disabled="true"' : ''}><span class="ol" aria-hidden="true">${'אבגדהו'[j] || j + 1}</span><span>${esc(o)}</span>${st === ' ok' ? '<span class="vh">, התשובה הנכונה</span>' : st === ' bad' ? '<span class="vh">, הבחירה שלך</span>' : ''}</button>`; }).join('')}</div>`;
-      if (done) h += `<div class="ans"><span class="al">${pick == null ? 'התשובה' : pick === q.c ? 'נכון' : 'לא נכון'}</span>${q.a ? `<p>${esc(q.a)}</p>` : ''}</div>
+      if (done) h += `<div class="ans"><span class="al">${pick == null ? 'התשובה' : pick === q.c ? 'נכון' : 'לא נכון'}</span>${q.a ? md(q.a) : ''}</div>${moreHtml(q)}
       <div class="marks"><button class="mk k" data-mark="${i}" data-v="k" data-adv="1" aria-pressed="${m==='k'}">ידעתי</button><button class="mk u" data-mark="${i}" data-v="u" data-adv="1" aria-pressed="${m==='u'}">לא ידעתי</button></div>`;
       else h += `<button class="reveal plain" data-reveal="${key}">להציג את התשובה בלי לבחור</button>`;
       h += `</section>`;
     } else {
-      h += `${open ? `<div class="ans"><span class="al">תשובה</span><p>${esc(q.a)}</p></div>
+      h += `${open ? `<div class="ans"><span class="al">תשובה</span>${md(q.a)}</div>${moreHtml(q)}
       <div class="marks"><button class="mk k" data-mark="${i}" data-v="k" data-adv="1" aria-pressed="${m==='k'}">ידעתי</button><button class="mk u" data-mark="${i}" data-v="u" data-adv="1" aria-pressed="${m==='u'}">לא ידעתי</button></div>
       <button class="reveal plain" data-reveal="${key}">הסתרת התשובה</button>` : `<button class="reveal btn fill" data-reveal="${key}">הצגת התשובה</button>`}
     </section>`;
