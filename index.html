@@ -789,8 +789,12 @@ async function downloadLatest(st){
   const say = x => { if (st) st.textContent = x; };
   const first = await api({ action: 'chunk', code: user.code, i: 0 });
   if (!first.ok) throw new Error('ההורדה נכשלה.');
-  const parts = [first]; say(`מורידה את העדכון… 1 מתוך ${first.n}`);
-  for (let i = 1; i < first.n; i++) { const r = await api({ action: 'chunk', code: user.code, i }); if (!r.ok) throw new Error('ההורדה נכשלה.'); parts.push(r); say(`מורידה את העדכון… ${i + 1} מתוך ${first.n}`); }
+  const parts = [first]; let got = 1; say(`מורידה את העדכון… 1 מתוך ${first.n}`);
+  const one = async i => { for (let t = 0; t < 3; t++) { try { const r = await api({ action: 'chunk', code: user.code, i }); if (r.ok) return r; } catch (e) {} } throw new Error('ההורדה נכשלה. כדאי לנסות שוב.'); };
+  for (let i = 1; i < first.n; i += 3) {
+    const idx = []; for (let j = i; j < Math.min(i + 3, first.n); j++) idx.push(j);
+    (await Promise.all(idx.map(j => one(j).then(r => { got++; say(`מורידה את העדכון… ${got} מתוך ${first.n}`); return r; })))).forEach((r, k) => { parts[idx[k]] = r; });
+  }
   const bytes = parts.map(p => Uint8Array.from(atob(p.data), c => c.charCodeAt(0)));
   return installPack(new Blob(bytes), st);
 }
