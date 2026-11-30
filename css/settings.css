@@ -1,0 +1,5 @@
+/* Settings, welcome and sign-in screens: layout only. */
+.file{position:relative;overflow:hidden;margin-top:var(--s-8)}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.file:focus-within{outline:3px solid var(--tint);outline-offset:2px}
+.welcome .set{max-width:560px}

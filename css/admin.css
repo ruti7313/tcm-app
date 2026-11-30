@@ -1,0 +1,11 @@
+/* Admin screen: layout only. */
+.adm .set{max-width:none}
+.adm-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-8)}
+.adm table{font-size:var(--fs-14)}
+.adm td,.adm th{vertical-align:top}
+.adm tr.off td{opacity:.55}
+.adm .tag{font-size:var(--fs-11);background:var(--tint-soft);color:var(--tint);border-radius:var(--r-6);padding:var(--s-1) var(--s-6)}
+.adm-add{display:flex;flex-wrap:wrap;gap:var(--s-8);align-items:flex-start}
+.adm-add .inp{flex:1 1 160px;margin:0}
+.adm-list{list-style:none;padding:0;margin:var(--s-6) 0}
+.adm-list li{padding:var(--s-6) 0;border-bottom:.5px solid var(--sep);font-size:var(--fs-14)}
