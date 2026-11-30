@@ -659,7 +659,7 @@ function settingsView(){
     <label class="btn fill file">בחירת קובץ עדכון<input type="file" id="packFile"></label>
     <p class="status" id="packStatus" aria-live="polite"></p>
   </section>
-  ${user ? `<section class="card set" aria-labelledby="s0"><h2 id="s0">החשבון שלי</h2><p>מחוברת בתור <b>${esc(user.name)}</b>.</p>${localStorage.getItem('tcm-dirty') ? '<p class="muted">יש שינויים שעוד לא נשלחו. הם יישלחו כשיהיה אינטרנט.</p>' : ''}<div class="acts"><button class="btn tint" data-set="logout">יציאה מהחשבון</button></div><p class="status" id="logoutStatus" aria-live="polite"></p></section>` : ''}
+  ${user ? `<section class="card set" aria-labelledby="s0"><h2 id="s0">החשבון שלי</h2><div class="acts"><button class="btn tint" data-set="logout">יציאה מהחשבון</button></div><p class="status" id="logoutStatus" aria-live="polite"></p></section>` : ''}
   <section class="card set" aria-labelledby="s2"><h2 id="s2">גיבוי ההתקדמות</h2>
     <p>ההתקדמות נשמרת במכשיר הזה בלבד. כדאי לשמור מדי פעם קובץ גיבוי, למשל לפני החלפת מכשיר. אפשר גם להעביר את ההתקדמות למכשיר אחר עם הקובץ הזה.</p>
     <p class="muted">עד עכשיו: ${nf.format(T.learned)} פרקים שלמדתי, ${nf.format(T.qK)} שאלות שידעתי, ${nf.format(T.qU)} שלא ידעתי.</p>
@@ -683,7 +683,7 @@ function settingsClick(t, e){
   }
   if (t.dataset.set === 'logout') {
     const st = document.getElementById('logoutStatus');
-    if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'כן, לצאת'; st.textContent = 'ההתקדמות שלך לא תאבד, והיא תחזור כשתיכנסי שוב.'; return true; }
+    if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'כן, לצאת'; st.textContent = localStorage.getItem('tcm-dirty') ? 'יש שינויים שעוד לא נשלחו, כי אין כרגע אינטרנט. אם תצאי עכשיו הם יימחקו.' : ''; return true; }
     t.disabled = true; st.textContent = 'שולחת את ההתקדמות האחרונה…';
     pushNow().finally(async () => { localStorage.removeItem(USER_KEY); localStorage.removeItem(LS); localStorage.removeItem('tcm-dirty'); await Store.saveProgress({ learned: {}, ans: {}, t: 0 }).catch(() => {}); location.hash = ''; location.reload(); });
     return true;
