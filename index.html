@@ -12,30 +12,34 @@
 <meta name="apple-mobile-web-app-title" content="לימוד TCM">
 <title>יסודות הרפואה הסינית</title>
 <style>
+/* Heebo (SIL Open Font License, fonts/OFL.txt), shipped with the app so every device shows the same Hebrew, also offline */
+@font-face{font-family:"Heebo";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/heebo-hebrew-wght-normal.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Heebo";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/heebo-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Heebo";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/heebo-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* V5 · "שקט כמו אפל": Apple design + web-design-guidelines + emil-design-eng + animate + mobile-native */
 :root{
   color-scheme:light dark;
   --bg:#F2F2F7; --card:#FFFFFF; --fill:rgba(118,118,128,.12); --fill-2:rgba(118,118,128,.2);
   --label:#000; --label-2:#5E5E63; --label-3:#6C6C70; --sep:rgba(60,60,67,.2);
   --tint:#0B7A62; --on-tint:#fff; --tint-soft:rgba(11,122,98,.12);
-  --green:#1E7F36; --green-soft:rgba(52,199,89,.16); --red:#C4281F; --red-soft:rgba(255,59,48,.12); --amber:#8F5300; --amber-soft:rgba(255,159,10,.16);
+  --green:#0B7A62; --green-soft:rgba(11,122,98,.12); --red:#C4281F; --red-soft:rgba(255,59,48,.12); --amber:#8F5300; --amber-soft:rgba(255,159,10,.16);
   --bar:rgba(249,249,249,.78); --bar-solid:#F9F9F9; --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.04);
   --ease-out:cubic-bezier(0.23,1,0.32,1);
   --r:14px; --barh:52px;
-  font:100%/1.55 system-ui,-apple-system,"SF Hebrew","Heebo","Segoe UI",sans-serif;
+  font:100%/1.55 "Heebo",system-ui,-apple-system,"SF Hebrew","Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   --bg:#000; --card:#1C1C1E; --fill:rgba(118,118,128,.24); --fill-2:rgba(118,118,128,.32);
   --label:#fff; --label-2:#C7C7CC; --label-3:#AEAEB2; --sep:rgba(84,84,88,.6);
   --tint:#3DD6AE; --on-tint:#00261C; --tint-soft:rgba(61,214,174,.16);
-  --green:#30D158; --green-soft:rgba(48,209,88,.18); --red:#FF6961; --red-soft:rgba(255,69,58,.18); --amber:#FFB340; --amber-soft:rgba(255,159,10,.2);
+  --green:#3DD6AE; --green-soft:rgba(61,214,174,.16); --red:#FF6961; --red-soft:rgba(255,69,58,.18); --amber:#FFB340; --amber-soft:rgba(255,159,10,.2);
   --bar:rgba(22,22,24,.72); --bar-solid:#161618; --shadow:none;
 }}
 :root[data-theme=dark]{
   --bg:#000; --card:#1C1C1E; --fill:rgba(118,118,128,.24); --fill-2:rgba(118,118,128,.32);
   --label:#fff; --label-2:#C7C7CC; --label-3:#AEAEB2; --sep:rgba(84,84,88,.6);
   --tint:#3DD6AE; --on-tint:#00261C; --tint-soft:rgba(61,214,174,.16);
-  --green:#30D158; --green-soft:rgba(48,209,88,.18); --red:#FF6961; --red-soft:rgba(255,69,58,.18); --amber:#FFB340; --amber-soft:rgba(255,159,10,.2);
+  --green:#3DD6AE; --green-soft:rgba(61,214,174,.16); --red:#FF6961; --red-soft:rgba(255,69,58,.18); --amber:#FFB340; --amber-soft:rgba(255,159,10,.2);
   --bar:rgba(22,22,24,.72); --bar-solid:#161618; --shadow:none;
 }
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -60,7 +64,7 @@ p,li{text-wrap:pretty}
 /* ---- translucent navigation bar ---- */
 .bar{position:sticky;top:0;z-index:10;background:var(--bar);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);padding-top:env(safe-area-inset-top);box-shadow:0 .5px 0 var(--sep)}
 .bar-in{max-width:1180px;margin:0 auto;height:52px;display:flex;align-items:center;gap:8px;padding:0 16px}
-.bar-t{font-weight:600;font-size:1.0625rem;letter-spacing:-.01em;flex:1;text-align:center}
+.bar-t{font-weight:600;font-size:1.0625rem;flex:1;text-align:center}
 html[data-view="home"] .bar-t{opacity:0;transition:opacity 160ms ease}
 html[data-view="home"].scrolled .bar-t{opacity:1}
 .bar-sp{width:120px}
@@ -94,7 +98,7 @@ html[data-view="home"].scrolled .bar-t{opacity:1}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:600;font-size:.9375rem;text-decoration:none;cursor:pointer;transition:transform 120ms var(--ease-out),background-color 160ms ease,opacity 160ms ease}
 .btn.fill{background:var(--tint);color:var(--on-tint)}
 .btn.tint{background:var(--tint-soft);color:var(--tint)}
-.btn:active,.mk:active,.seg a:active,.filters button:active,.dots button:active,.back:active{transform:scale(.97)}
+.btn:active,.mk:active,.seg a:active,.dots button:active,.back:active{transform:scale(.97)}
 .btn:disabled{opacity:.4;cursor:default;transform:none}
 .soon{color:var(--label-3);font-size:.875rem}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
@@ -191,16 +195,6 @@ blockquote cite{display:block;font-style:normal;font-size:.75rem;color:var(--lab
 
 /* ---- quiz ---- */
 .qz{max-width:640px}
-.qstat{display:flex;align-items:center;gap:16px;margin:16px 0}
-.qstat dl{display:flex;gap:20px;margin:0}
-.qstat dt{font-size:.75rem;color:var(--label-3)}
-.qstat dd{margin:0;font-size:1.25rem;font-weight:700}
-.qstat dd.k{color:var(--green)} .qstat dd.u{color:var(--red)}
-.filters{display:flex;background:var(--fill);border-radius:10px;padding:2px;gap:2px;overflow-x:auto;scrollbar-width:none}
-.filters button{flex:1 0 auto;min-height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;font-size:.8125rem;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color 160ms ease}
-.filters button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .filters button[aria-pressed="true"]{background:#636366}}:root[data-theme=dark] .filters button[aria-pressed="true"]{background:#636366}
-.filters .num{color:var(--label-3);margin-inline-start:4px}
 .dots{display:flex;flex-wrap:wrap;gap:2px;margin:12px 0}
 .dots button{width:28px;height:28px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;border-radius:50%;padding:0}
 .dots button::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--fill-2);transition:transform 120ms var(--ease-out)}
@@ -222,7 +216,6 @@ blockquote cite{display:block;font-style:normal;font-size:.75rem;color:var(--lab
 .mk.k{background:var(--green-soft);color:var(--green)} .mk.u{background:var(--red-soft);color:var(--red)}
 .mk.k[aria-pressed="true"]{background:var(--green);color:#fff} .mk.u[aria-pressed="true"]{background:var(--red);color:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mk.k[aria-pressed="true"],:root:not([data-theme=light]) .mk.u[aria-pressed="true"]{color:#000}}:root[data-theme=dark] .mk.k[aria-pressed="true"],:root[data-theme=dark] .mk.u[aria-pressed="true"]{color:#000}
-.qnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .hint{color:var(--label-3);font-size:.75rem;text-align:center;margin:12px 0 0}
 @media (pointer:coarse){.hint{display:none}}
 .empty{color:var(--label-2)}
@@ -243,7 +236,6 @@ blockquote cite{display:block;font-style:normal;font-size:.75rem;color:var(--lab
   a.row-link:hover{background:var(--fill)}
   .btn.fill:hover{opacity:.88} .btn.tint:hover{background:var(--fill-2)}
   .toc a:hover,.toc-m a:hover{background:var(--fill);color:var(--label)}
-  .filters button:hover:not([aria-pressed="true"]){background:var(--fill)}
   .mk:hover{filter:brightness(.96)}
   .reset button:hover{background:var(--red-soft)} .reset button.yes:hover{background:var(--red);opacity:.9}
   .subs summary:hover,.plain:hover{text-decoration:underline}
@@ -251,17 +243,15 @@ blockquote cite{display:block;font-style:normal;font-size:.75rem;color:var(--lab
 /* ---- accessibility preferences ---- */
 @media (prefers-reduced-motion:reduce){
   *,*::before{transition-property:opacity,background-color,color,border-color!important}
-  .btn:active,.mk:active,.seg a:active,.filters button:active,.dots button:active,.back:active,.fig:active{transform:none}
+  .btn:active,.mk:active,.seg a:active,.dots button:active,.back:active,.fig:active{transform:none}
   @starting-style{.ans{transform:none}.lb img{transform:none}}
 }
 @media (prefers-reduced-transparency:reduce){.bar{background:var(--bar-solid);-webkit-backdrop-filter:none;backdrop-filter:none}.lb{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.85)}}
 @media (prefers-contrast:more){:root{--label-2:var(--label);--label-3:var(--label);--sep:var(--label)}.bar{background:var(--bar-solid)}.list,.card,.stat,.hero{outline:1px solid var(--label)}}
-@media (max-width:480px){.filters{display:grid;grid-template-columns:1fr 1fr}
-.hero{flex-direction:column;align-items:flex-start}.bar-sp,.back{width:auto}.qstat dl{gap:14px}}
+@media (max-width:480px){
+.hero{flex-direction:column;align-items:flex-start}.bar-sp,.back{width:auto}}
 
 /* v5.1: all parts */
-.pbar{display:flex;height:8px;border-radius:999px;background:var(--fill-2);overflow:hidden;margin:14px 0}
-.pbar i{display:block;height:100%}.pbar .k{background:var(--green)}.pbar .u{background:var(--red)}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:16px -16px 0;padding:2px 16px 4px;overscroll-behavior-x:contain}
 .chips a{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);color:var(--label);text-decoration:none;font-size:.8125rem;font-weight:500;transition:transform 120ms var(--ease-out)}
 .chips a:active{transform:scale(.97)}
@@ -324,6 +314,53 @@ figure.wide{grid-column:1/-1}
 .lbl{display:block;font-weight:600;margin-bottom:6px}
 .inp{width:100%;box-sizing:border-box;min-height:48px;border-radius:12px;border:1px solid var(--sep);background:var(--bg);color:var(--label);font-size:1.0625rem;padding:0 14px;margin-bottom:12px}
 .inp:focus{outline:3px solid var(--tint);outline-offset:1px}
+/* ---- questions screen: one green, a 4px grid, sets of questions, actions under the thumb ---- */
+.pline{display:flex;height:3px;background:var(--fill-2)}
+.pline i{display:block;height:100%}.pline .k{background:var(--green)}.pline .u{background:var(--red)}
+.qz{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.qz .eyebrow{font-weight:500;letter-spacing:0;margin-top:8px}
+.qz-t{font-size:1.5rem;line-height:1.3;font-weight:600;margin-top:4px}
+.qz-sum{color:var(--label-2);font-size:.875rem;margin:4px 0 0}
+.qz-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 0}
+.sel{position:relative;flex:1 1 140px;min-width:0}
+.sel select{width:100%;min-height:44px;border:0;border-radius:10px;background:var(--fill);color:var(--label);font:inherit;font-size:1rem;padding:0 12px;padding-inline-end:32px;-webkit-appearance:none;appearance:none;cursor:pointer;text-overflow:ellipsis}
+.sel::after{content:"";position:absolute;inset-inline-end:14px;top:50%;width:6px;height:6px;border:solid var(--label-3);border-width:0 0 1.5px 1.5px;transform:translateY(-70%) rotate(-45deg);pointer-events:none}
+.qz-redo{flex:1 1 160px;color:var(--label-2);font-size:.9375rem;padding:0 4px}
+.qz .dots{flex-wrap:nowrap;gap:0;margin:12px 0 8px}
+.qz .dots button{flex:1 1 0;min-width:0;max-width:28px}
+.qz .qcard{padding:24px 20px;min-height:200px;gap:16px}
+.qz .qcard.k,.qz .qcard.u{box-shadow:var(--shadow)}
+.qz .qn{align-items:center;font-weight:400;min-height:36px}
+.qn-e{display:inline-flex;align-items:center;gap:4px}
+.qz .qt{font-size:1.375rem;line-height:1.5;font-weight:500;letter-spacing:0}
+.qz .ans{padding-top:16px}
+.qz .al,.qz .more .al{font-size:.8125rem;font-weight:500;color:var(--label-3)}
+.qz .more{margin-top:0;padding-top:16px;border-top:.5px solid var(--sep)}
+.qz .marks{gap:8px}
+.qz .mk{min-height:48px;font-weight:500}
+.qz .opt{padding:12px 16px;min-height:48px}
+.qz .plain{margin:-4px 0}
+.qend{align-items:flex-start;gap:4px}
+.qend-n{margin:8px 0 0;font-size:1.25rem;color:var(--label-2)}
+.qend-n b{font-size:3rem;line-height:1;font-weight:500;color:var(--label)}
+.qend-l{margin:0 0 16px;color:var(--label-2)}
+.qbar{position:fixed;inset-inline:0;bottom:0;z-index:9;background:var(--bar);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 -.5px 0 var(--sep);padding:8px max(16px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.qbar-in{max-width:608px;margin:0 auto;display:flex;align-items:center;gap:8px}
+.qb-nav{flex:none;width:48px;height:48px;border:0;border-radius:12px;background:var(--fill);color:var(--label);display:grid;place-items:center;cursor:pointer;transition:transform 120ms var(--ease-out),background-color 160ms ease}
+.qb-nav:active{transform:scale(.97)}
+.qb-nav:disabled{opacity:.35;cursor:default;transform:none}
+.qb-nav .chev{color:inherit;opacity:1}
+.qb-nav.prev .chev{transform:scaleX(-1)}
+.qb-main{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.qb-main .btn,.qb-main .mk{width:100%;min-height:48px;margin:0;font-size:1rem}
+.qz .reset{margin-top:24px}
+.reset button{color:var(--label-2)}
+.reset button.yes{color:#fff}
+.edit-b{display:inline-grid;place-items:center;width:36px;height:36px;padding:0;margin:0;background:transparent;color:var(--label-3);transition:background-color 160ms ease,color 160ms ease}
+@media (hover:hover) and (pointer:fine){.qb-nav:hover:not(:disabled){background:var(--fill-2)}.edit-b:hover{background:var(--fill);color:var(--tint)}.sel select:hover{background:var(--fill-2)}}
+@media (prefers-reduced-motion:reduce){.qb-nav:active{transform:none}}
+@media (prefers-reduced-transparency:reduce){.qbar{background:var(--bar-solid);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-contrast:more){.qbar{background:var(--bar-solid)}}
 </style>
 </head>
 <body>
@@ -561,9 +598,7 @@ function subsCount(c){ return c.subs.filter(s => s[0] === 1).length; }
 function termHtml(t){ return `${esc(t.he)}${t.pinyin ? ` <span class="en">${esc(t.pinyin)}</span>` : t.en ? ` <span class="en">${esc(t.en)}</span>` : ''}`; }
 function tableHtml(tb){ return `<div class="tbl"><table><thead><tr>${tb.header.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${tb.rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
 function figsHtml(fs){ return `<div class="figs">${fs.map(f => `<figure><img src="figs/${esc(f)}" alt="${figLabel(f)} מהספר" loading="lazy"><figcaption>${figLabel(f)}</figcaption></figure>`).join('')}</div>`; }
-function quizList(c){ const qs = qa(c.num), a = A(c.num); return qs.map((q, i) => ({ q, i, m: a[i] || '' })).filter(x => filter === 'all' || (filter === 'open' ? !x.m : x.m === filter)); }
 const FILTERS = [['all','כל השאלות'],['open','שלא סימנתי'],['u','שלא ידעתי'],['k','שידעתי']];
-function filterBtns(c){ const s = score(c.num), n = { all: s.total, open: s.open, u: s.u, k: s.k }; return FILTERS.map(([v,l]) => `<button data-filter="${v}" aria-pressed="${filter===v}">${l} <span class="num">${n[v]}</span></button>`).join(''); }
 function resetRow(){ return `<div class="reset" id="resetRow"><button data-reset="ask">איפוס הסימונים בפרק</button></div>`; }
 
 let filter = 'all'; const shown = {}; const ui = {};
@@ -592,7 +627,7 @@ function setEdits(list){
   return true;
 }
 const EF = { q: [['q', 'שאלה'], ['a', 'תשובה'], ['m', 'הסבר מורחב']], u: [['title_he', 'כותרת'], ['summary_he', 'תקציר']] };
-function editBtn(kind, id){ return isAdmin() ? `<button class="edit-b" data-edit="${kind}" data-eid="${esc(id)}">עריכה</button>` : ''; }
+function editBtn(kind, id){ return isAdmin() ? `<button class="edit-b" data-edit="${kind}" data-eid="${esc(id)}" aria-label="עריכת הניסוח">${PENCIL}</button>` : ''; }
 function editForm(kind, id, obj, num){
   if (!ui.edit || ui.edit.kind !== kind || ui.edit.id !== id) return '';
   return `<form class="edit-f" data-kind="${kind}" data-eid="${esc(id)}" data-num="${esc(num)}">${EF[kind].map(([f, l]) => (f === 'm' && !obj.m && !obj.a) ? '' : `<label class="lbl">${l}</label><textarea class="inp ta" name="${f}" rows="${f === 'q' || f === 'title_he' ? 2 : 6}">${esc(obj[f] || '')}</textarea>`).join('')}
@@ -636,7 +671,7 @@ function pointHtml(pt){
 function termHtml(t){ return `${esc(t.he)}${t.pinyin ? ` <span class="en" translate="no" lang="zh-Latn">${esc(t.pinyin)}</span>` : t.en ? ` <span class="en" translate="no" lang="en">${esc(t.en)}</span>` : ''}`; }
 function ring(v, max, size, label){
   const r = 15.9155, p = max ? Math.min(100, 100 * v / max) : 0;
-  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 36 36" role="img" aria-label="${label}"><circle class="trk" cx="18" cy="18" r="${r}"/><circle class="val" cx="18" cy="18" r="${r}" stroke-dasharray="${p} ${100 - p}" stroke-dashoffset="25"/></svg>`;
+  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 36 36" role="img" aria-label="${label}"><circle class="trk" cx="18" cy="18" r="${r}"/>${p > 0 ? `<circle class="val" cx="18" cy="18" r="${r}" stroke-dasharray="${p} ${100 - p}" stroke-dashoffset="25"/>` : ''}</svg>`;
 }
 const CHEV = `<svg class="chev" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M7 1 1 7l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const CHECK = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m2.5 7.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -801,7 +836,7 @@ async function downloadLatest(st){
 function navbar(c, cur){
   if (!c) return `<header class="bar"><div class="bar-in"><span class="bar-t">${esc(B.title || 'יסודות הרפואה הסינית')}</span><span class="bar-sp"></span>${isAdmin() ? `<a class="btn tint sm" href="#admin">ניהול</a>` : ''}<a class="gear" href="#settings" aria-label="הגדרות ועדכונים">${GEAR}</a></div></header>`;
   return `<header class="bar"><div class="bar-in"><a class="back" href="#home">${CHEV}<span>כל הפרקים</span></a><span class="bar-t">${c.label === 'מבוא' ? 'מבוא' : 'פרק ' + c.num}</span><span class="bar-sp"></span></div>
-  <nav class="seg" aria-label="מצב לימוד"><a href="#summary-${c.num}" ${cur==='summary'?'aria-current="page"':''}>תקציר</a><a href="#quiz-${c.num}" ${cur==='quiz'?'aria-current="page"':''}>שאלות</a></nav></header>`;
+  <nav class="seg" aria-label="מצב לימוד"><a href="#summary-${c.num}" ${cur==='summary'?'aria-current="page"':''}>תקציר</a><a href="#quiz-${c.num}" ${cur==='quiz'?'aria-current="page"':''}>שאלות</a></nav>${pline(c)}</header>`;
 }
 function check(c){ const done = !!state.learned[c.num]; return `<span class="ck"><input type="checkbox" id="l-${c.num}" data-learn="${c.num}" ${done?'checked':''} aria-label="למדתי: ${esc(c.he)}"><span class="box" aria-hidden="true">${CHECK}</span></span>`; }
 function home(){
@@ -878,41 +913,75 @@ function moreHtml(q){
   if (!q.m && !(q.mfigs && q.mfigs.length)) return '';
   return `<div class="more"><span class="al">הסבר מורחב</span>${md(q.m)}${q.mfigs && q.mfigs.length ? figsHtml(q.mfigs) : ''}</div>`;
 }
-ui.idx = {}; ui.pick = {};
+ui.pick = {}; ui.sess = {};
+/* practice runs in sets of about 15 questions. A set's questions are fixed when it starts (view state only,
+   nothing here is saved): marking a question under a filter must not pull it out from under the learner. */
+const SET = 15;
+const PENCIL = `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4"/></svg>`;
+function chunkSets(L){
+  const out = [];
+  for (let i = 0; i < L.length; i += SET) out.push(L.slice(i, i + SET));
+  if (out.length > 1 && out[out.length - 1].length < 5) out[out.length - 2].push(...out.pop());
+  return out;
+}
+function sess(c){
+  let s = ui.sess[c.num];
+  if (!s || s.filter !== filter) {
+    const a = A(c.num);
+    const L = qa(c.num).map((_, i) => i).filter(i => { const m = a[i] || ''; return filter === 'all' || (filter === 'open' ? !m : m === filter); });
+    const sets = chunkSets(L);
+    let si = 0, pos = 0;
+    if (filter === 'all') { const f = L.find(i => !a[i]); if (f != null) { si = sets.findIndex(x => x.includes(f)); pos = sets[si].indexOf(f); } }
+    s = ui.sess[c.num] = { filter, sets, si, pos, redo: null };
+  }
+  return s;
+}
+function pline(c){
+  const s = score(c.num);
+  return s.total ? `<div class="pline" role="img" aria-label="ידעתי ${s.k}, לא ידעתי ${s.u}, מתוך ${s.total} שאלות בפרק"><i class="k" style="width:${100 * s.k / s.total}%"></i><i class="u" style="width:${100 * s.u / s.total}%"></i></div>` : '';
+}
 function quiz(c){
   if (!ensure(c)) return waitView(c, 'quiz');
-  const s = score(c.num), list = quizList(c), a = A(c.num);
-  if (ui.idx[c.num] == null) { const f = list.findIndex(x => !x.m); ui.idx[c.num] = f < 0 ? 0 : f; }
-  let idx = Math.min(ui.idx[c.num] || 0, Math.max(0, list.length - 1)); ui.idx[c.num] = idx;
+  const sc = score(c.num), a = A(c.num), qs = qa(c.num), s = sess(c), cur = s.redo || s.sets[s.si] || [], nSets = s.sets.length;
+  s.pos = Math.max(0, Math.min(s.pos, cur.length));
+  const cnt = { all: sc.total, open: sc.open, u: sc.u, k: sc.k };
+  const setOpt = (x, j) => `<option value="${j}" ${j === s.si ? 'selected' : ''}>מנה ${nf.format(j + 1)} מתוך ${nf.format(nSets)}</option>`;
   let h = navbar(c, 'quiz') + `<main id="main" class="wrap qz" tabindex="-1">
-  <p class="eyebrow">${chLabel(c)}</p><h1 class="large">${esc(c.he)}</h1>
-  <div class="qstat">${ring(s.k, s.total, 56, `ידעתי ${s.k} מתוך ${s.total}`)}<dl><div><dt>ידעתי</dt><dd class="num k">${nf.format(s.k)}</dd></div><div><dt>לא ידעתי</dt><dd class="num u">${nf.format(s.u)}</dd></div><div><dt>לא סימנתי</dt><dd class="num">${nf.format(s.open)}</dd></div></dl></div>
-  <div class="filters" role="group" aria-label="סינון שאלות">${filterBtns(c)}</div>
-  ${list.length <= 40 ? `<div class="dots" role="group" aria-label="מעבר לשאלה">${qa(c.num).map((_, i) => { const j = list.findIndex(x => x.i === i); return j < 0 ? '' : `<button class="${a[i]||''}" data-jump="${j}" aria-current="${j===idx}" aria-label="שאלה ${i+1}${a[i]==='k'?', ידעתי':a[i]==='u'?', לא ידעתי':''}"></button>`; }).join('')}</div>` : `<div class="pbar" role="img" aria-label="ידעתי ${s.k}, לא ידעתי ${s.u}, מתוך ${s.total}"><i class="k" style="width:${100*s.k/s.total}%"></i><i class="u" style="width:${100*s.u/s.total}%"></i></div>`}`;
-  if (!list.length) h += `<p class="card empty">אין שאלות בסינון הזה. אפשר לבחור סינון אחר למעלה.</p>`;
+  <p class="eyebrow">${chLabel(c)}</p><h1 class="qz-t">${esc(c.he)}</h1>
+  <p class="qz-sum num">ידעתי ${nf.format(sc.k)} · לא ידעתי ${nf.format(sc.u)} · לא סימנתי ${nf.format(sc.open)}</p>
+  <div class="qz-ctl"><label class="sel"><span class="vh">סינון שאלות</span><select data-sel="filter">${FILTERS.map(([v, l]) => `<option value="${v}" ${filter === v ? 'selected' : ''}>${l} (${nf.format(cnt[v])})</option>`).join('')}</select></label>
+  ${s.redo ? `<span class="qz-redo">חזרה על ${nf.format(cur.length)} שלא ידעתי</span>` : nSets > 1 ? `<label class="sel"><span class="vh">בחירת מנה</span><select data-sel="set">${s.sets.map(setOpt).join('')}</select></label>` : ''}</div>`;
+  let bar = '';
+  if (!cur.length) h += `<p class="card empty">אין שאלות בסינון הזה. אפשר לבחור סינון אחר למעלה.</p>`;
   else {
-    const { q, i, m } = list[idx], key = c.num + ':' + i, open = shown[key] ?? !!m, mcq = !!q.o;
-    const pick = ui.pick[key];
-    h += `<section class="card qcard ${m}" aria-live="polite" aria-label="שאלה ${i + 1}"><div class="qn"><span>שאלה ${i + 1}${mcq ? ' · בחירה מרובה' : ''}${m ? ` · <b class="was ${m}">סימנת: ${m === 'k' ? 'ידעתי' : 'לא ידעתי'}</b>` : ''}</span><span class="num">${nf.format(idx + 1)} מתוך ${nf.format(list.length)}</span></div>
-      <p class="qt">${esc(q.q)}</p>${editBtn('q', q.id)}${editForm('q', q.id, q, c.num)}${q.figs ? figsHtml(q.figs) : ''}`;
-    if (mcq) {
-      const done = open || pick != null;
-      h += `<div class="opts" role="group" aria-label="תשובות אפשריות">${q.o.map((o, j) => { const st = done ? (j === q.c ? ' ok' : j === pick ? ' bad' : '') : ''; return `<button class="opt${st}" data-opt="${j}" data-key="${key}" data-i="${i}" ${done ? 'aria-disabled="true"' : ''}><span class="ol" aria-hidden="true">${'אבגדהו'[j] || j + 1}</span><span>${esc(o)}</span>${st === ' ok' ? '<span class="vh">, התשובה הנכונה</span>' : st === ' bad' ? '<span class="vh">, הבחירה שלך</span>' : ''}</button>`; }).join('')}</div>`;
-      if (done) h += `<div class="ans"><span class="al">${pick == null ? 'התשובה' : pick === q.c ? 'נכון' : 'לא נכון'}</span>${q.a ? md(q.a) : ''}</div>${moreHtml(q)}
-      <div class="marks"><button class="mk k" data-mark="${i}" data-v="k" data-adv="1" aria-pressed="${m==='k'}">ידעתי</button><button class="mk u" data-mark="${i}" data-v="u" data-adv="1" aria-pressed="${m==='u'}">לא ידעתי</button></div>`;
-      else h += `<button class="reveal plain" data-reveal="${key}">להציג את התשובה בלי לבחור</button>`;
-      h += `</section>`;
+    h += `<div class="dots" role="group" aria-label="מעבר לשאלה במנה">${cur.map((i, j) => `<button class="${a[i] || ''}" data-jump="${j}" aria-current="${j === s.pos}" aria-label="שאלה ${i + 1}${a[i] === 'k' ? ', ידעתי' : a[i] === 'u' ? ', לא ידעתי' : ''}"></button>`).join('')}</div>`;
+    if (s.pos >= cur.length) {
+      const k = cur.filter(i => a[i] === 'k').length, u = cur.filter(i => a[i] === 'u').length, o = cur.length - k - u, more = s.si < nSets - 1;
+      h += `<section class="card qcard qend" aria-live="polite"><p class="qn"><span>${s.redo ? 'סוף החזרה' : nSets > 1 ? `סוף מנה ${nf.format(s.si + 1)} מתוך ${nf.format(nSets)}` : 'סוף השאלות'}</span></p>
+      <p class="qend-n num"><b>${nf.format(k)}</b> מתוך ${nf.format(cur.length)}</p>
+      <p class="qend-l">שאלות שידעתי${u ? ` · ${nf.format(u)} שלא ידעתי` : ''}${o ? ` · ${nf.format(o)} שלא סימנתי` : ''}</p>
+      ${u ? `<button class="btn tint" data-sess="redo">${u === 1 ? 'לחזור על השאלה שלא ידעתי' : `לחזור על ${nf.format(u)} שלא ידעתי`}</button>` : ''}</section>`;
+      bar = more ? `<button class="btn fill" data-sess="next">המנה הבאה</button>` : `<a class="btn fill" href="#home">חזרה לכל הפרקים</a>`;
     } else {
-      h += `${open ? `<div class="ans"><span class="al">תשובה</span>${md(q.a)}</div>${moreHtml(q)}
-      <div class="marks"><button class="mk k" data-mark="${i}" data-v="k" data-adv="1" aria-pressed="${m==='k'}">ידעתי</button><button class="mk u" data-mark="${i}" data-v="u" data-adv="1" aria-pressed="${m==='u'}">לא ידעתי</button></div>
-      <button class="reveal plain" data-reveal="${key}">הסתרת התשובה</button>` : `<button class="reveal btn fill" data-reveal="${key}">הצגת התשובה</button>`}
-    </section>`;
+      const i = cur[s.pos], q = qs[i], m = a[i] || '', key = c.num + ':' + i, open = shown[key] ?? !!m, mcq = !!q.o, pick = ui.pick[key];
+      const done = mcq ? (open || pick != null) : open, picked = mcq && pick != null;
+      const marks = `<button class="mk k" data-mark="${i}" data-v="k" data-adv="1" aria-pressed="${m === 'k'}">ידעתי</button><button class="mk u" data-mark="${i}" data-v="u" data-adv="1" aria-pressed="${m === 'u'}">לא ידעתי</button>`;
+      h += `<section class="card qcard" aria-live="polite" aria-label="שאלה ${i + 1}"><div class="qn"><span>שאלה ${nf.format(i + 1)}${mcq ? ' · בחירה מרובה' : ''}${m ? ` · <b class="was ${m}">סימנת: ${m === 'k' ? 'ידעתי' : 'לא ידעתי'}</b>` : ''}</span><span class="qn-e"><span class="num">${nf.format(s.pos + 1)} מתוך ${nf.format(cur.length)}</span>${editBtn('q', q.id)}</span></div>
+      <p class="qt">${esc(q.q)}</p>${editForm('q', q.id, q, c.num)}${q.figs ? figsHtml(q.figs) : ''}`;
+      if (mcq) h += `<div class="opts" role="group" aria-label="תשובות אפשריות">${q.o.map((o, j) => { const st = done ? (j === q.c ? ' ok' : j === pick ? ' bad' : '') : ''; return `<button class="opt${st}" data-opt="${j}" data-key="${key}" data-i="${i}" ${done ? 'aria-disabled="true"' : ''}><span class="ol" aria-hidden="true">${'אבגדהו'[j] || j + 1}</span><span>${esc(o)}</span>${st === ' ok' ? '<span class="vh">, התשובה הנכונה</span>' : st === ' bad' ? '<span class="vh">, הבחירה שלך</span>' : ''}</button>`; }).join('')}</div>`;
+      if (done) h += `<div class="ans"><span class="al">${mcq ? (pick == null ? 'התשובה' : pick === q.c ? 'נכון' : 'לא נכון') : 'תשובה'}</span>${q.a ? md(q.a) : ''}</div>${moreHtml(q)}`;
+      if (picked) h += `<div class="marks">${marks}</div>`;                 /* a choice marks the question by itself; these only correct it */
+      else if (done) h += `<button class="reveal plain" data-reveal="${key}">הסתרת התשובה</button>`;
+      h += `</section>`;
+      /* the thumb action: show the answer, then mark it; after a choice the question is already marked, so move on */
+      bar = !done ? `<button class="reveal btn ${mcq ? 'tint' : 'fill'}" data-reveal="${key}">${mcq ? 'להציג את התשובה בלי לבחור' : 'הצגת התשובה'}</button>`
+        : picked ? `<button class="btn fill" data-step="1">${s.pos >= cur.length - 1 ? 'לסיכום המנה' : 'השאלה הבאה'}</button>` : marks;
     }
-    h += `
-    <div class="qnav"><button class="btn tint" data-step="-1" ${idx===0?'disabled':''}>הקודמת</button><button class="btn tint" data-step="1" ${idx>=list.length-1?'disabled':''}>הבאה</button></div>
-    <p class="hint">במקלדת: רווח מציג את התשובה, 1 ידעתי, 2 לא ידעתי (בשאלות בחירה: 1–4 בוחרים תשובה), חיצים למעבר בין שאלות.</p>`;
   }
-  return h + resetRow() + doneBox(c) + `</main>`;
+  /* hidden while the admin edits wording, so it never covers the text box above the keyboard */
+  if (cur.length && !ui.edit) h += `<div class="qbar"><div class="qbar-in"><button class="qb-nav prev" data-step="-1" aria-label="השאלה הקודמת" ${s.pos === 0 ? 'disabled' : ''}>${CHEV}</button><div class="qb-main">${bar}</div><button class="qb-nav" data-step="1" aria-label="השאלה הבאה" ${s.pos >= cur.length ? 'disabled' : ''}>${CHEV}</button></div></div>`;
+  h += `<p class="hint">במקלדת: רווח מציג את התשובה, 1 ידעתי, 2 לא ידעתי (בשאלות בחירה: 1–4 בוחרים תשובה), חיצים למעבר בין שאלות.</p>`;
+  return h + doneBox(c) + resetRow() + `</main>`;
 }
 let lastSig = '';
 function afterRender(r){
@@ -937,28 +1006,37 @@ function extraClick(t, r, e){
   if (t.tagName === 'IMG' && t.closest('.fig')) { ui.openFig(t.closest('.fig')); return true; }
   if (t.dataset.goto) { const d = t.closest('details.toc-m'); if (d) d.open = false; }
   if (r.view !== 'quiz') return false;
-  const n = r.c.num;
+  const n = r.c.num, s = ui.sess[n];
+  if (!s) return false;
+  const cur = s.redo || s.sets[s.si] || [], top = () => window.scrollTo(0, 0);
   if (t.dataset.opt) {
     if (t.getAttribute('aria-disabled') === 'true') return true;
     const key = t.dataset.key, i = t.dataset.i, j = +t.dataset.opt, q = qa(n)[i];
     ui.pick[key] = j; const a = A(n); a[i] = j === q.c ? 'k' : 'u';
-    save(); render(true); app.querySelector('.qcard .ans')?.focus?.(); return true;
+    save(); render(true); app.querySelector('.qb-main [data-step]')?.focus({ preventScroll: true }); return true;
   }
-  if (t.dataset.jump) { ui.idx[n] = +t.dataset.jump; render(true); app.querySelector('.dots [aria-current="true"]')?.focus(); return true; }
-  if (t.dataset.step) { ui.idx[n] = (ui.idx[n] || 0) + +t.dataset.step; render(true); return true; }
+  if (t.dataset.jump) { s.pos = +t.dataset.jump; render(true); app.querySelector('.dots [aria-current="true"]')?.focus({ preventScroll: true }); return true; }
+  if (t.dataset.step) { s.pos = Math.max(0, Math.min(cur.length, s.pos + +t.dataset.step)); render(true); top(); return true; }
   if (t.dataset.mark && t.dataset.adv) {
-    const i = t.dataset.mark, v = t.dataset.v, a = A(n);
-    const was = a[i]; if (was === v) delete a[i]; else a[i] = v;
-    if (was !== v && filter === 'all') ui.idx[n] = Math.min((ui.idx[n] || 0) + 1, qa(n).length - 1);
-    save(); render(true); return true;
+    const i = t.dataset.mark, v = t.dataset.v, a = A(n), was = a[i];
+    /* pressing the mark that is already set clears it; when repeating mistakes it confirms it and moves on */
+    if (was === v && !s.redo) delete a[i]; else a[i] = v;
+    const adv = was !== v || !!s.redo;
+    if (adv) s.pos = Math.min(s.pos + 1, cur.length);
+    save(); render(true); if (adv) top(); return true;
   }
-  if (t.dataset.reveal) { const rk = t.dataset.reveal, [rn, ri] = rk.split(':'); shown[rk] = !(shown[rk] ?? !!A(rn)[ri]); render(true); app.querySelector(shown[t.dataset.reveal] ? '.mk.k' : '.qcard .reveal')?.focus({ preventScroll: true }); return true; }
+  if (t.dataset.reveal) { const rk = t.dataset.reveal, [rn, ri] = rk.split(':'); shown[rk] = !(shown[rk] ?? !!A(rn)[ri]); render(true); app.querySelector(shown[rk] ? '.mk.k' : '.reveal')?.focus({ preventScroll: true }); return true; }
+  if (t.dataset.sess) {
+    if (t.dataset.sess === 'redo') { const a = A(n); s.redo = cur.filter(i => a[i] === 'u'); s.redo.forEach(i => { shown[n + ':' + i] = false; delete ui.pick[n + ':' + i]; }); }
+    else { s.redo = null; s.si = Math.min(s.si + 1, s.sets.length - 1); }
+    s.pos = 0; render(true); top(); return true;
+  }
   return false;
 }
 function extraKey(e, r){
-  if (r.view !== 'quiz' || e.target.closest('input,textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (r.view !== 'quiz' || e.target.closest('input,textarea,select') || e.altKey || e.ctrlKey || e.metaKey) return;
   const press = sel => { const b = app.querySelector(sel); if (b && !b.disabled) { e.preventDefault(); b.click(); } };
-  if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') press('.qcard .reveal'); }
+  if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') press('.reveal'); }
   else if (e.key === 'ArrowLeft') press('[data-step="1"]');
   else if (e.key === 'ArrowRight') press('[data-step="-1"]');
   else if (/^[1-6]$/.test(e.key) && app.querySelector('.opt:not([aria-disabled])')) press(`.opt[data-opt="${+e.key - 1}"]`);
@@ -994,6 +1072,13 @@ window.addEventListener('hashchange', () => { filter = 'all'; render(); });
 app.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.learn) { setLearned(t.dataset.learn, t.checked); render(true); }
+  if (t.dataset.sel) {
+    const r = parse(); if (r.view !== 'quiz') return;
+    const s = ui.sess[r.c.num];
+    if (t.dataset.sel === 'filter') { filter = t.value; delete ui.sess[r.c.num]; }
+    else if (s) { s.si = +t.value; s.pos = 0; s.redo = null; }
+    render(true); app.querySelector(`[data-sel="${t.dataset.sel}"]`)?.focus({ preventScroll: true });
+  }
 });
 app.addEventListener('click', e => {
   const t = e.target.closest('button,a,img');
@@ -1017,7 +1102,7 @@ app.addEventListener('click', e => {
   if (t.dataset.reset && r.c) {
     const row = document.getElementById('resetRow');
     if (t.dataset.reset === 'ask') { row.innerHTML = `<span>למחוק את כל הסימונים בפרק הזה?</span><button class="yes" data-reset="yes">כן, לאפס</button><button data-reset="no">ביטול</button>`; return; }
-    if (t.dataset.reset === 'yes') { delete state.ans[r.c.num]; save(); }
+    if (t.dataset.reset === 'yes') { const pre = r.c.num + ':'; delete state.ans[r.c.num]; delete ui.sess[r.c.num]; [shown, ui.pick].forEach(o => { for (const k in o) if (k.startsWith(pre)) delete o[k]; }); save(); }
     render(true); return;
   }
 });
