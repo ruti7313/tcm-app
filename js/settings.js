@@ -1,79 +1,198 @@
-/* Settings screen: content version and updates, the account, progress backup, installing on the device. */
+/* Settings screen: content version and updates, the account, progress backup, the theme, installing on the device. */
 import { B, state, user, LS, norm, setState, save, render, totals, pushNow, installedMsg, remoteUpd, registerScreen, onClick } from './core.js';
 import { USER_KEY } from './sync.js';
 import { Store } from './store.js';
 import { installPack, downloadLatest } from './pack.js';
 import { esc, nf, CHEV } from './ui.js';
 
+const DIRTY_KEY = 'tcm-dirty';           // core sets it on every change and removes it only after the server confirmed a save
+const SEND_TIMEOUT = 20000;              // how long signing out waits for the server before asking the learner
+const byId = id => document.getElementById(id);
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/* ---------- the page ---------- */
 function settingsView(){
-  const T = totals(), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const T = totals();
   return `<header class="bar"><div class="bar-in"><a class="back" href="#home">${CHEV}<span>כל הפרקים</span></a><span class="bar-t">הגדרות</span><span class="bar-sp"></span></div></header>
   <main id="main" class="wrap rd set-pg" tabindex="-1"><div class="col">
   <h1 class="large">הגדרות ועדכונים</h1>
-  ${installedMsg && installedMsg.was ? `<p class="banner ok" role="status">התוכן עודכן לגרסה של ${esc(installedMsg.date)}. ההתקדמות שלך נשמרה.${installedMsg.notes ? ` מה חדש: ${esc(installedMsg.notes)}` : ''}</p>` : ''}
-  ${remoteUpd ? `<p class="banner" role="status">יש גרסת תוכן חדשה (${esc(remoteUpd.date || '')}). <button class="btn tint sm" data-set="remote">להוריד ולהתקין</button></p>` : ''}
-  <section class="card set" aria-labelledby="s1"><h2 id="s1">גרסת התוכן</h2>
+  ${noticesHtml()}
+  ${contentSection(T)}
+  ${user ? accountSection() : ''}
+  ${backupSection(T)}
+  ${themeSection()}
+  ${installSection()}
+  </div></main>`;
+}
+function noticesHtml(){
+  const installed = installedMsg && installedMsg.was
+    ? `<p class="banner ok" role="status">התוכן עודכן לגרסה של ${esc(installedMsg.date)}. ההתקדמות שלך נשמרה.${installedMsg.notes ? ` מה חדש: ${esc(installedMsg.notes)}` : ''}</p>`
+    : '';
+  const waiting = remoteUpd
+    ? `<p class="banner" role="status">יש גרסת תוכן חדשה (${esc(remoteUpd.date || '')}). <button class="btn tint sm" data-set="remote">להוריד ולהתקין</button></p>`
+    : '';
+  return installed + waiting;
+}
+function contentSection(T){
+  return `<section class="card set" aria-labelledby="sec-content"><h2 id="sec-content">גרסת התוכן</h2>
     <p>גרסה מתאריך <b>${esc(B.date || '')}</b> <span class="en num" dir="ltr">${esc(B.version || '')}</span></p>
     <p class="muted">${nf.format(T.chapters)} פרקים · ${nf.format(T.qT)} שאלות${B.notes ? ` · ${esc(B.notes)}` : ''}</p>
     <h3>עדכון תוכן</h3>
     <p>קיבלת קובץ עדכון (מסתיים ב-<span dir="ltr">.tcm</span>)? בוחרים אותו כאן. התוכן מתחלף, וכל הסימונים שלך (ידעתי / לא ידעתי, פרקים שלמדתי) נשארים.</p>
     <label class="btn fill file">בחירת קובץ עדכון<input type="file" id="packFile"></label>
     <p class="status" id="packStatus" aria-live="polite"></p>
-  </section>
-  ${user ? `<section class="card set" aria-labelledby="s0"><h2 id="s0">החשבון שלי</h2><div class="acts"><button class="btn tint" data-set="logout">יציאה מהחשבון</button></div><p class="status" id="logoutStatus" aria-live="polite"></p></section>` : ''}
-  <section class="card set" aria-labelledby="s2"><h2 id="s2">גיבוי ההתקדמות</h2>
-    <p>ההתקדמות נשמרת במכשיר הזה בלבד. כדאי לשמור מדי פעם קובץ גיבוי, למשל לפני החלפת מכשיר. אפשר גם להעביר את ההתקדמות למכשיר אחר עם הקובץ הזה.</p>
+  </section>`;
+}
+function accountSection(){
+  return `<section class="card set" aria-labelledby="sec-account"><h2 id="sec-account">החשבון שלי</h2>
+    <div class="acts" id="logoutActs">${logoutButtons('idle')}</div>
+    <p class="status" id="logoutStatus" aria-live="polite"></p>
+  </section>`;
+}
+function backupSection(T){
+  const where = user
+    ? 'ההתקדמות נשמרת במכשיר הזה, וכשיש אינטרנט היא נשלחת גם לשרת. כך היא מחכה לך בכל מכשיר שנכנסים אליו עם הקוד שלך. קובץ גיבוי הוא עותק נוסף שנשאר אצלך, ואפשר לשחזר ממנו בכל מכשיר.'
+    : 'ההתקדמות נשמרת במכשיר הזה בלבד. כדאי לשמור מדי פעם קובץ גיבוי, למשל לפני החלפת מכשיר. אפשר גם להעביר את ההתקדמות למכשיר אחר עם הקובץ הזה.';
+  return `<section class="card set" aria-labelledby="sec-backup"><h2 id="sec-backup">גיבוי ההתקדמות</h2>
+    <p>${where}</p>
     <p class="muted">עד עכשיו: ${nf.format(T.learned)} פרקים שלמדתי, ${nf.format(T.qK)} שאלות שידעתי, ${nf.format(T.qU)} שלא ידעתי.</p>
     <div class="acts"><button class="btn tint" data-set="backup">שמירת קובץ גיבוי</button><label class="btn tint file">שחזור מקובץ גיבוי<input type="file" id="restoreFile"></label></div>
     <p class="status" id="restoreStatus" aria-live="polite"></p>
-  </section>
-  <section class="card set" aria-labelledby="s3"><h2 id="s3">התקנה במכשיר</h2>
-    ${standalone ? `<p>האפליקציה מותקנת ועובדת גם בלי אינטרנט.</p>` : `<p><b>באייפון:</b> בספארי, כפתור השיתוף ואז "הוספה למסך הבית".<br><b>באנדרואיד:</b> בכרום, תפריט שלוש הנקודות ואז "התקנת אפליקציה" או "הוספה למסך הבית".<br><b>במחשב:</b> בכרום או באדג', סמל ההתקנה בשורת הכתובת.</p>`}
-  </section></div></main>`;
+  </section>`;
 }
-function share(blob, name){
-  const file = new File([blob], name, { type: blob.type });
-  if (navigator.canShare && /iPhone|iPad|Android/.test(navigator.userAgent) && navigator.canShare({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+const THEMES = [['', 'לפי המכשיר'], ['light', 'בהיר'], ['dark', 'כהה']];
+function themeSection(){
+  const current = window.TcmTheme.get() || '';
+  const options = THEMES.map(([value, label]) => `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`).join('');
+  return `<section class="card set" aria-labelledby="sec-theme"><h2 id="sec-theme">מראה</h2>
+    <p>בהיר, כהה, או לפי ההגדרה של המכשיר.</p>
+    <div class="acts"><label class="sel set-theme"><span class="vh">מראה האפליקציה</span><select id="themeSel">${options}</select></label></div>
+  </section>`;
 }
-function settingsClick(t, e){
-  if (t.dataset.set === 'backup') {
-    const d = new Date(), stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    share(new Blob([JSON.stringify({ format: 'tcm-progress', saved: d.toISOString(), learned: state.learned, ans: state.ans }, null, 1)], { type: 'application/json' }), `tcm-progress-${stamp}.json`);
-    return true;
-  }
-  if (t.dataset.set === 'logout') {
-    const st = document.getElementById('logoutStatus');
-    if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'כן, לצאת'; st.textContent = localStorage.getItem('tcm-dirty') ? 'יש שינויים שעוד לא נשלחו, כי אין כרגע אינטרנט. אם תצאי עכשיו הם יימחקו.' : ''; return true; }
-    t.disabled = true; st.textContent = 'שולחת את ההתקדמות האחרונה…';
-    pushNow().finally(async () => { localStorage.removeItem(USER_KEY); localStorage.removeItem(LS); localStorage.removeItem('tcm-dirty'); await Store.saveProgress({ learned: {}, ans: {}, t: 0 }).catch(() => {}); location.hash = ''; location.reload(); });
-    return true;
-  }
-  if (t.dataset.set === 'remote') {
-    const st = document.getElementById('packStatus'); t.disabled = true;
-    (user ? downloadLatest(user.code, st) : fetch('content.tcm', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('ההורדה נכשלה.'); return r.blob(); }).then(b => installPack(b, st))).then(() => location.reload()).catch(x => { st.textContent = x.message || 'ההורדה נכשלה.'; t.disabled = false; });
-    return true;
-  }
-  return false;
-}
-async function settingsChange(e){
-  const t = e.target, f = t.files && t.files[0];
-  if (!f) return;
-  if (t.id === 'packFile') {
-    const st = document.getElementById('packStatus');
-    try { await installPack(f, st); location.reload(); } catch (x) { st.textContent = x.message || 'העדכון נכשל. התוכן הקודם לא נפגע אם לא הופיעה הודעת הצלחה, אפשר לנסות שוב.'; }
-  }
-  if (t.id === 'restoreFile') {
-    const st = document.getElementById('restoreStatus');
-    try {
-      const s = JSON.parse(await f.text());
-      if (!s || s.format !== 'tcm-progress') throw 0;
-      const m = { learned: { ...state.learned, ...s.learned }, ans: { ...state.ans } };
-      for (const k in s.ans || {}) m.ans[k] = { ...(state.ans[k] || {}), ...s.ans[k] };
-      setState(norm(m)); save(); st.textContent = 'ההתקדמות שוחזרה ומוזגה עם מה שכבר היה במכשיר.'; setTimeout(() => render(true), 1200);
-    } catch (x) { st.textContent = 'זה לא נראה כמו קובץ גיבוי של האפליקציה.'; }
-  }
+function installSection(){
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const how = standalone
+    ? `<p>האפליקציה מותקנת ועובדת גם בלי אינטרנט.</p>`
+    : `<p><b>באייפון:</b> בספארי, כפתור השיתוף ואז "הוספה למסך הבית".<br><b>באנדרואיד:</b> בכרום, תפריט שלוש הנקודות ואז "התקנת אפליקציה" או "הוספה למסך הבית".<br><b>במחשב:</b> בכרום או באדג', סמל ההתקנה בשורת הכתובת.</p>`;
+  return `<section class="card set" aria-labelledby="sec-install"><h2 id="sec-install">התקנה במכשיר</h2>${how}</section>`;
 }
 
-registerScreen('settings', { view: () => settingsView(), click: (t, r, e) => settingsClick(t, e), change: settingsChange });
-onClick((t, r, e) => t.dataset.set === 'remote' && settingsClick(t, e));       // the "new content" banner also shows on the home screen
+/* ---------- backup file ---------- */
+function shareOrDownload(blob, name){
+  const file = new File([blob], name, { type: blob.type });
+  const onPhone = /iPhone|iPad|Android/.test(navigator.userAgent);
+  if (onPhone && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 2000);
+}
+function saveBackup(){
+  const now = new Date();
+  const stamp = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const backup = { format: 'tcm-progress', saved: now.toISOString(), learned: state.learned, ans: state.ans };
+  shareOrDownload(new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' }), `tcm-progress-${stamp}.json`);
+}
+async function restoreBackup(file){
+  const status = byId('restoreStatus');
+  try {
+    const backup = JSON.parse(await file.text());
+    if (!backup || backup.format !== 'tcm-progress') throw new Error('not a backup');
+    const merged = { learned: { ...state.learned, ...backup.learned }, ans: { ...state.ans } };
+    for (const chapter in backup.ans || {}) merged.ans[chapter] = { ...(state.ans[chapter] || {}), ...backup.ans[chapter] };
+    setState(norm(merged));
+    save();
+    status.textContent = 'ההתקדמות שוחזרה ומוזגה עם מה שכבר היה במכשיר.';
+    setTimeout(() => render(true), 1200);
+  } catch (x) { status.textContent = 'זה לא נראה כמו קובץ גיבוי של האפליקציה.'; }
+}
+
+/* ---------- signing out: the progress on the device is deleted only after the server confirmed it has it,
+   or after the learner chose to leave without it ---------- */
+const LOGOUT_STEPS = {
+  idle: [['logout', 'יציאה מהחשבון']],
+  confirm: [['logout-send', 'כן, לצאת'], ['logout-cancel', 'ביטול']],
+  unsaved: [['logout-send', 'לנסות לשלוח שוב'], ['backup', 'שמירת קובץ גיבוי'], ['logout-anyway', 'לצאת בלי לשמור'], ['logout-cancel', 'ביטול']],
+};
+function logoutButtons(step){
+  return LOGOUT_STEPS[step].map(([action, label]) => `<button class="btn tint" data-set="${action}">${label}</button>`).join('');
+}
+function showLogoutStep(step, message){
+  const acts = byId('logoutActs');
+  if (!acts) return;                     // the learner moved to another screen meanwhile
+  acts.innerHTML = logoutButtons(step);
+  byId('logoutStatus').textContent = message;
+  acts.querySelector('button').focus();
+}
+function unsavedMessage(){
+  const why = navigator.onLine ? 'לא התקבל אישור מהשרת שהשינויים האחרונים נשמרו.' : 'אין כרגע אינטרנט, ולכן השינויים האחרונים לא נשלחו לשרת.';
+  return `${why} אם תצאי עכשיו, הם יימחקו מהמכשיר הזה. אפשר לנסות שוב, או לשמור קודם קובץ גיבוי.`;
+}
+async function sendThenSignOut(){
+  byId('logoutActs').querySelectorAll('button').forEach(b => { b.disabled = true; });
+  byId('logoutStatus').textContent = 'שולחת את ההתקדמות האחרונה…';
+  await Promise.race([pushNow(), wait(SEND_TIMEOUT)]);
+  if (localStorage.getItem(DIRTY_KEY)) showLogoutStep('unsaved', unsavedMessage());
+  else await signOut();
+}
+async function signOut(){
+  [USER_KEY, LS, DIRTY_KEY].forEach(key => localStorage.removeItem(key));
+  await Store.saveProgress(norm(null)).catch(() => {});
+  location.hash = '';
+  location.reload();
+}
+
+/* ---------- content updates ---------- */
+async function downloadSiteContent(status){
+  const response = await fetch('content.tcm', { cache: 'no-store' });
+  if (!response.ok) throw new Error('ההורדה נכשלה.');
+  return installPack(await response.blob(), status);
+}
+/* after a failed install the status line says what is true: the old content is still there, or it is not */
+async function installFailed(error, status){
+  const index = await Store.index().catch(() => null);
+  if (index && index.version !== B.version) { location.reload(); return; }      // the new content did go in
+  const fromApp = /[א-ת]/.test(error && error.message || '') ? error.message : 'העדכון נכשל.';
+  status.textContent = index
+    ? `${fromApp} התוכן הקודם נשאר במכשיר. אפשר לנסות שוב.`
+    : 'העדכון נעצר באמצע, והתוכן במכשיר לא שלם. כדאי לנסות שוב עכשיו, בלי לסגור את האפליקציה. ההתקדמות שלך שמורה.';
+}
+async function installFromFile(file){
+  const status = byId('packStatus');
+  try { await installPack(file, status); location.reload(); }
+  catch (x) { await installFailed(x, status); }
+}
+async function installFromServer(button){
+  const status = byId('packStatus');
+  button.disabled = true;
+  try { await (user ? downloadLatest(user.code, status) : downloadSiteContent(status)); location.reload(); }
+  catch (x) { await installFailed(x, status); button.disabled = false; }
+}
+
+/* ---------- events ---------- */
+const ACTIONS = {
+  backup: saveBackup,
+  remote: installFromServer,
+  logout: () => showLogoutStep('confirm', ''),
+  'logout-cancel': () => showLogoutStep('idle', ''),
+  'logout-send': sendThenSignOut,
+  'logout-anyway': signOut,
+};
+function settingsClick(t){
+  const action = ACTIONS[t.dataset.set];
+  if (!action) return false;
+  action(t);
+  return true;
+}
+function settingsChange(e){
+  const t = e.target, file = t.files && t.files[0];
+  if (t.id === 'themeSel') window.TcmTheme.set(t.value || null);
+  if (t.id === 'packFile' && file) installFromFile(file);
+  if (t.id === 'restoreFile' && file) restoreBackup(file);
+  if (file) t.value = '';                // so choosing the same file again, after a failure, starts again
+}
+
+registerScreen('settings', { view: settingsView, click: settingsClick, change: settingsChange });
+onClick(t => t.dataset.set === 'remote' && settingsClick(t));       // the "new content" banner also shows on the home screen
