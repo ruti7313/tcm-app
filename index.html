@@ -817,7 +817,6 @@ function home(){
       : `<h2 id="hero-h">סיימת את כל הפרקים</h2>`}</div>
   </section>
   <div class="stats"><div class="stat"><span class="sl">פרקים שלמדתי</span><b class="num">${nf.format(T.learned)} <small>מתוך ${nf.format(T.chapters)}</small></b></div><div class="stat"><span class="sl">שאלות שידעתי</span><b class="num">${nf.format(T.qK)} <small>מתוך ${nf.format(T.qT)}</small></b></div></div>
-  <p class="note" id="saveNote" aria-live="polite">${saveNoteText()} <a href="#settings">גרסת תוכן ${esc(B.date || '')} · עדכון וגיבוי</a></p>
   <nav class="chips" aria-label="מעבר לחלק בספר">${B.parts.map(p => `<a href="#home" data-goto="part-${p.num}"><span class="num">${p.num}</span> ${esc(p.he)}</a>`).join('')}</nav>`;
   B.parts.forEach(p => {
     const pl = p.chapters.filter(c => state.learned[c.num]).length;
