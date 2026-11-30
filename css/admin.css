@@ -1,11 +1,27 @@
 /* Admin screen: layout only. */
 .adm .set{max-width:none}
 .adm-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-8)}
-.adm table{font-size:var(--fs-14)}
-.adm td,.adm th{vertical-align:top}
-.adm tr.off td{opacity:.55}
-.adm .tag{font-size:var(--fs-11);background:var(--tint-soft);color:var(--tint);border-radius:var(--r-6);padding:var(--s-1) var(--s-6)}
+.adm .tag{font-size:var(--fs-11);background:var(--tint-soft);color:var(--tint);border-radius:var(--r-6);padding:var(--s-1) var(--s-6);white-space:nowrap}
+.adm-who,.adm-h h2{min-width:0;overflow-wrap:anywhere}
+.adm td .adm-code{white-space:nowrap;max-width:20ch;overflow:hidden;text-overflow:ellipsis}
+.adm tr.off td,.adm-card.off .adm-who,.adm-card.off .adm-facts{opacity:.55}
+
+/* the learners: cards on a phone, the table from 700px */
+.adm-cards{list-style:none;padding:0;margin:var(--s-16) 0 0;display:grid;gap:var(--s-10)}
+.adm-card{border:.5px solid var(--sep);border-radius:var(--r-12);padding:var(--s-12)}
+.adm-card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s-12)}
+.adm-card-h .btn{flex:none}
+.adm-who .adm-code{text-align:end}
+.adm-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-4) var(--s-16);margin:var(--s-10) 0 0;font-size:var(--fs-14)}
+.adm-facts dt{color:var(--label-3)}
+.adm-facts dd{margin:0;overflow-wrap:anywhere}
+.adm .tbl{display:none}
+@media (min-width:700px){
+  .adm-cards{display:none}
+  .adm .tbl{display:block}
+}
+
 .adm-add{display:flex;flex-wrap:wrap;gap:var(--s-8);align-items:flex-start}
 .adm-add .inp{flex:1 1 160px;margin:0}
 .adm-list{list-style:none;padding:0;margin:var(--s-6) 0}
-.adm-list li{padding:var(--s-6) 0;border-bottom:.5px solid var(--sep);font-size:var(--fs-14)}
+.adm-list li{padding:var(--s-6) 0;border-bottom:.5px solid var(--sep);font-size:var(--fs-14);overflow-wrap:anywhere}
