@@ -25,18 +25,24 @@ export const Store = (() => {
     setFigs(doc, map);
     return doc;
   }
+  /* Replaces the content in ONE transaction: if the phone locks, the tab closes or the storage fills up midway,
+     the browser rolls the whole thing back and the content that was installed before stays as it was. */
   async function importPack(p, step){
     const d = await db();
-    let t = d.transaction(['meta', 'chapters', 'figs'], 'readwrite');
-    ['meta', 'chapters', 'figs'].forEach(s => t.objectStore(s).clear());
-    await done(t);
     const ch = Object.entries(p.content), fg = Object.entries(p.figs || {}), all = ch.length + fg.length;
-    let n = 0;
-    for (let i = 0; i < ch.length; i += 10) { t = d.transaction('chapters', 'readwrite'); ch.slice(i, i + 10).forEach(([k, v]) => t.objectStore('chapters').put(v, k)); await done(t); n += Math.min(10, ch.length - i); step && step(n / all); }
-    for (let i = 0; i < fg.length; i += 50) { t = d.transaction('figs', 'readwrite'); fg.slice(i, i + 50).forEach(([k, v]) => t.objectStore('figs').put(v, k)); await done(t); n += Math.min(50, fg.length - i); step && step(n / all); }
     const parts = p.book.parts.map(pt => ({ ...pt, chapters: pt.chapters.map(c => { const x = p.content[c.num]; return x ? { ...c, qids: x.qa.map(q => q.id) } : c; }) }));
     const nq = Object.values(p.content).reduce((s, c) => s + c.qa.length, 0);
-    await put('meta', 'index', { parts, version: p.version, date: p.date, title: p.title, subtitle: p.subtitle, notes: p.notes || '', bookId: p.bookId, nq, nfig: fg.length, importedAt: Date.now() });
+    const index = { parts, version: p.version, date: p.date, title: p.title, subtitle: p.subtitle, notes: p.notes || '', bookId: p.bookId, nq, nfig: fg.length, importedAt: Date.now() };
+    const t = d.transaction(['meta', 'chapters', 'figs'], 'readwrite'), finished = done(t);
+    let n = 0;
+    const tick = () => { n++; if (step && (n % 25 === 0 || n === all)) step(n / all); };
+    try {
+      ['meta', 'chapters', 'figs'].forEach(s => t.objectStore(s).clear());
+      ch.forEach(([k, v]) => { t.objectStore('chapters').put(v, k).onsuccess = tick; });
+      fg.forEach(([k, v]) => { t.objectStore('figs').put(v, k).onsuccess = tick; });
+      t.objectStore('meta').put(index, 'index');
+    } catch (e) { finished.catch(() => {}); try { t.abort(); } catch (x) {} throw e; }
+    await finished;
   }
   return { get, put, chapter, importPack, index: () => get('meta', 'index'), progress: () => get('progress', 'state'), saveProgress: s => put('progress', 'state', JSON.parse(JSON.stringify(s))) };
 })();

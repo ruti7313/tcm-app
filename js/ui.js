@@ -1,5 +1,5 @@
 /* Shared pieces of the interface. Every component is built here, once: screens call these and do not build their own. */
-import { B, state, ui, app, loading, isAdmin, score } from './core.js';
+import { B, state, ui, app, loading, isAdmin, score, syncNote } from './core.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export const nf = new Intl.NumberFormat('he-IL');
@@ -13,10 +13,12 @@ export const PENCIL = `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidd
 
 /* ---------- navigation bar, progress, chapter marks ---------- */
 export function navbar(c, cur){
-  if (!c) return `<header class="bar"><div class="bar-in"><span class="bar-t">${esc(B.title || 'יסודות הרפואה הסינית')}</span><span class="bar-sp"></span>${isAdmin() ? `<a class="btn tint sm" href="#admin">ניהול</a>` : ''}<a class="gear" href="#settings" aria-label="הגדרות ועדכונים">${GEAR}</a></div></header>`;
+  if (!c) return `<header class="bar"><div class="bar-in"><span class="bar-t">${esc(B.title || 'יסודות הרפואה הסינית')}</span><span class="bar-sp"></span>${isAdmin() ? `<a class="btn tint sm" href="#admin">ניהול</a>` : ''}<a class="gear" href="#settings" aria-label="הגדרות ועדכונים">${GEAR}</a></div></header>${notice()}`;
   return `<header class="bar"><div class="bar-in"><a class="back" href="#home">${CHEV}<span>כל הפרקים</span></a><span class="bar-t">${c.label === 'מבוא' ? 'מבוא' : 'פרק ' + c.num}</span><span class="bar-sp"></span></div>
-  <nav class="seg" aria-label="מצב לימוד"><a href="#summary-${c.num}" ${cur==='summary'?'aria-current="page"':''}>תקציר</a><a href="#quiz-${c.num}" ${cur==='quiz'?'aria-current="page"':''}>שאלות</a></nav>${pline(c)}</header>`;
+  <nav class="seg" aria-label="מצב לימוד"><a href="#summary-${c.num}" ${cur==='summary'?'aria-current="page"':''}>תקציר</a><a href="#quiz-${c.num}" ${cur==='quiz'?'aria-current="page"':''}>שאלות</a></nav>${pline(c)}</header>${notice()}`;
 }
+/* a message that must be seen on every screen */
+function notice(){ return syncNote ? `<div class="notice"><p class="banner" role="status">${esc(syncNote)}</p></div>` : ''; }
 export function pline(c){
   const s = score(c.num);
   return s.total ? `<div class="pline" role="img" aria-label="ידעתי ${s.k}, לא ידעתי ${s.u}, מתוך ${s.total} שאלות בפרק"><i class="k" style="width:${100 * s.k / s.total}%"></i><i class="u" style="width:${100 * s.u / s.total}%"></i></div>` : '';
@@ -78,8 +80,11 @@ export function initUi(){
     const x = document.createElement('button'); x.className = 'lb-x'; x.setAttribute('aria-label', 'סגירת האיור'); x.textContent = '×'; lb.prepend(x);
     let opener = null;
     new MutationObserver(() => { if (lb.hidden) { opener?.focus(); } else { x.focus(); } }).observe(lb, { attributes: true, attributeFilter: ['hidden'] });
-    ui.openFig = (btn) => { opener = btn; const im = btn.querySelector('img'); lb.querySelector('img').src = im.src; lb.querySelector('img').alt = im.alt; lb.hidden = false; };
+    const big = lb.querySelector('img'), scroller = document.createElement('div');
+    scroller.className = 'lb-scroll'; big.replaceWith(scroller); scroller.append(big);
+    const zoom = on => { lb.classList.toggle('zoomed', on); scroller.scrollTo(0, 0); };       // full size: scroll inside the frame to move around
+    ui.openFig = (btn) => { opener = btn; const im = btn.querySelector('img'); big.src = im.src; big.alt = im.alt; zoom(false); lb.hidden = false; };
+    lb.addEventListener('click', e => { if (e.target === big) zoom(!lb.classList.contains('zoomed')); else lb.hidden = true; });
   })();
-  document.getElementById('lb').addEventListener('click', e => { e.currentTarget.hidden = true; });
   document.querySelector('[data-skip]').addEventListener('click', e => { e.preventDefault(); document.getElementById('main')?.focus(); });
 }

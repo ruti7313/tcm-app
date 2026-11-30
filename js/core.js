@@ -29,11 +29,14 @@ export function A(n){
   const ids = (chById[n] && chById[n].qids) || [];
   const raw = state.ans[n] || {};
   const key = k => (typeof k === 'string' && /^\d+$/.test(k) && ids[+k]) ? ids[+k] : k;
-  return new Proxy(raw, { get: (t, k) => t[key(k)], set: (t, k, v) => { t[key(k)] = v; state.ans[n] = t; return true; }, deleteProperty: (t, k) => { delete t[key(k)]; return true; } });
+  return new Proxy(raw, { get: (t, k) => t[key(k)], set: (t, k, v) => { t[key(k)] = v; state.ans[n] = t; return true; }, deleteProperty: (t, k) => { t[key(k)] = ''; state.ans[n] = t; return true; } });
 }
 
 /* ---------- sending progress to the server ---------- */
-let syncTimer = null, syncNote = '';
+let syncTimer = null;
+export let syncNote = '';             // shown on every screen when the learner's code stopped working
+const BLOCKED = 'הקוד שלך כבר לא פעיל. ההתקדמות נשמרת רק במכשיר הזה ולא נשלחת לרותי.';
+function setSyncNote(text){ if (text === syncNote) return; syncNote = text; render(true); }
 export let user = null;
 function progSummary(){
   const T = totals(), chapters = {};
@@ -42,13 +45,15 @@ function progSummary(){
   if (r.c) localStorage.setItem('tcm-last', last);
   return { learned: T.learned, k: T.qK, u: T.qU, last, chapters };
 }
+/* sends the progress to the server. Resolves to true only when the server confirmed the save */
 export async function pushNow(){
-  if (!user || !navigator.onLine) return;
+  if (!user || !navigator.onLine) return false;
   try {
     const r = await api({ action: 'save', code: user.code, progress: state, summary: progSummary() });
-    if (r.ok) { localStorage.removeItem('tcm-dirty'); syncNote = ''; }
-    else if (r.error === 'bad-code') { syncNote = 'הקוד שלך כבר לא פעיל. ההתקדמות נשמרת רק במכשיר.'; }
-  } catch (e) { syncNote = ''; }
+    if (r.ok) { localStorage.removeItem('tcm-dirty'); setSyncNote(''); }
+    else if (r.error === 'bad-code') setSyncNote(BLOCKED);
+    return !!r.ok;
+  } catch (e) { return false; }
 }
 function queuePush(){ if (!user) return; localStorage.setItem('tcm-dirty', '1'); clearTimeout(syncTimer); syncTimer = setTimeout(pushNow, 3000); }
 
@@ -65,7 +70,9 @@ export function totals(){
   return { learned, chapters: ALL.length, qT, qK, qU };
 }
 export function nextUp(){ return ALL.find(c => c.ready && !state.learned[c.num]) || ALL.find(c => !state.learned[c.num]) || null; }
-export function setLearned(num, v){ if (v) state.learned[num] = true; else delete state.learned[num]; save(); }
+export function setLearned(num, v){ state.learned[num] = !!v; save(); }
+/* clears every mark of a chapter. The keys stay, with an empty value, so the reset also reaches the learner's other devices */
+export function clearChapter(num){ const a = state.ans[num] || {}; for (const k in a) a[k] = ''; save(); }
 
 /* ---------- wording fixes from the admin screen, applied on top of the content file ---------- */
 let EDITS = []; try { EDITS = JSON.parse(localStorage.getItem('tcm-edits') || '[]'); } catch (e) {}
@@ -156,7 +163,7 @@ export function startApp(b){
     api({ action: 'login', code: user.code }).then(r => {
       if (r.ok && r.edits && setEdits(r.edits)) render(true);
       if (r.ok) { if (!!r.admin !== !!user.admin) { user.admin = !!r.admin; localStorage.setItem(USER_KEY, JSON.stringify(user)); render(true); } if (r.latest && vnum(r.latest.version) > vnum(B.version)) window.dispatchEvent(new CustomEvent('tcm-remote-update', { detail: r.latest })); }
-      if (!r.ok) { if (r.error === 'bad-code') { syncNote = 'הקוד שלך כבר לא פעיל. ההתקדמות נשמרת רק במכשיר.'; } return; }
+      if (!r.ok) { if (r.error === 'bad-code') setSyncNote(BLOCKED); return; }
       if (r.progress && (r.progress.t || 0) > (state.t || 0)) { state = norm(mergeProgress(state, r.progress)); try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} Store.saveProgress(state).catch(() => {}); render(true); }
       if (localStorage.getItem('tcm-dirty')) pushNow();
     }).catch(() => {});

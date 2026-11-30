@@ -15,7 +15,7 @@ button{font:inherit;color:inherit}
 h1,h2,h3{text-wrap:balance;margin:0}
 p,li{text-wrap:pretty}
 :focus-visible{outline:3px solid var(--tint);outline-offset:2px;border-radius:var(--r-6)}
-#main:focus:not(:focus-visible){outline:none}
+#main:focus{outline:none}
 @media (prefers-reduced-motion:reduce){
   *,*::before{transition-property:opacity,background-color,color,border-color!important}
 }

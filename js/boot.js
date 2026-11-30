@@ -25,5 +25,5 @@ import './admin.js';
   startApp(B);
   if (hosted && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   try { navigator.storage?.persist?.(); } catch (e) {}
-  if (hosted) fetch('content-version.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => { if (v && vnum(v.version) > vnum(idx.version)) window.dispatchEvent(new CustomEvent('tcm-remote-update', { detail: v })); }).catch(() => {});
+  if (hosted && !HAS_SERVER) fetch('content-version.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => { if (v && vnum(v.version) > vnum(idx.version)) window.dispatchEvent(new CustomEvent('tcm-remote-update', { detail: v })); }).catch(() => {});
 })();

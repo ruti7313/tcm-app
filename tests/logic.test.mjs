@@ -19,6 +19,15 @@ test('progress: merging two devices keeps marks from both, and the newer one win
   assert.deepEqual(mergeProgress(laptop, phone), m, 'the order of the arguments does not matter');
 });
 
+test('progress: a mark that was cleared on the newer device stays cleared after merging', () => {
+  const phone = { learned: { 1: false }, ans: { 1: { q1: '', q2: 'k' } }, t: 300 };       // unmarked chapter 1 and question q1
+  const laptop = { learned: { 1: true }, ans: { 1: { q1: 'k' } }, t: 100 };
+  const m = mergeProgress(laptop, phone);
+  assert.equal(m.ans[1].q1, '', 'the old mark does not come back');
+  assert.equal(m.ans[1].q2, 'k');
+  assert.equal(m.learned[1], false);
+});
+
 test('progress: the saved shape is exactly learned, ans, t', () => {
   assert.deepEqual(Object.keys(mergeProgress(null, null)).sort(), ['ans', 'learned', 't']);
   assert.deepEqual(norm(null), { learned: {}, ans: {}, t: 0 });
