@@ -3,7 +3,7 @@ import { B, state, user, LS, norm, setState, save, render, totals, pushNow, inst
 import { USER_KEY } from './sync.js';
 import { Store } from './store.js';
 import { installPack, downloadLatest } from './pack.js';
-import { esc, nf, CHEV, syncNotice } from './ui.js';
+import { esc, nf, tag, button, topBar, backBtn, message, confirmBox, syncNotice } from './ui.js';
 
 const DIRTY_KEY = 'tcm-dirty';           // core sets it on every change and removes it only after the server confirmed a save
 const SEND_TIMEOUT = 20000;              // how long signing out waits for the server before asking the learner
@@ -11,40 +11,49 @@ const byId = id => document.getElementById(id);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /* ---------- the page ---------- */
+/* the title sits on the backdrop and carries data-head: the bar is loose buttons until the title scrolls under it.
+   With the "code stopped working" notice above the title the bar is whole from the start, so its white label
+   never passes over the light notice */
 function settingsView(){
-  const T = totals();
-  return `<header class="bar"><div class="bar-in"><a class="back" href="#home">${CHEV}<span>כל הפרקים</span></a><span class="bar-t">הגדרות</span><span class="bar-sp"></span></div></header>${syncNotice()}
-  <main id="main" class="wrap rd set-pg" tabindex="-1"><div class="col">
-  <h1 class="large">הגדרות ועדכונים</h1>
+  const T = totals(), notice = syncNotice();
+  return `${topBar({ start: backBtn(), title: 'הגדרות' })}${notice}
+  <main id="main" class="wrap" tabindex="-1">
+  <h1 class="large"${notice ? '' : ' data-head'}>הגדרות ועדכונים</h1>
   ${noticesHtml()}
   ${contentSection(T)}
   ${user ? accountSection() : ''}
   ${backupSection(T)}
   ${installSection()}
-  </div></main>`;
+  </main>`;
 }
 function noticesHtml(){
   const installed = installedMsg && installedMsg.was
-    ? `<p class="banner ok" role="status">התוכן עודכן לגרסה של ${esc(installedMsg.date)}. ההתקדמות שלך נשמרה.${installedMsg.notes ? ` מה חדש: ${esc(installedMsg.notes)}` : ''}</p>`
+    ? message({ kind: 'ok', text: `התוכן עודכן לגרסה של ${installedMsg.date}. ההתקדמות שלך נשמרה.${installedMsg.notes ? ` מה חדש: ${installedMsg.notes}` : ''}` })
     : '';
   const waiting = remoteUpd
-    ? `<p class="banner" role="status">יש גרסת תוכן חדשה (${esc(remoteUpd.date || '')}). <button class="btn tint sm" data-set="remote">להוריד ולהתקין</button></p>`
+    ? message({ title: 'יש גרסת תוכן חדשה', text: remoteUpd.date || '', action: button('להוריד ולהתקין', { sm: true, attrs: { 'data-set': 'remote' } }) })
     : '';
   return installed + waiting;
+}
+/* a pill that opens the device's file chooser: the shared button, as a label that holds the file input */
+function fileButton(label, id, kind){
+  return `<label class="btn ${kind} file"><span>${label}</span><input type="file" id="${id}"></label>`;
 }
 function contentSection(T){
   return `<section class="card set" aria-labelledby="sec-content"><h2 id="sec-content">גרסת התוכן</h2>
     <p>גרסה מתאריך <b>${esc(B.date || '')}</b> <span class="en num" dir="ltr">${esc(B.version || '')}</span></p>
-    <p class="muted">${nf.format(T.chapters)} פרקים · ${nf.format(T.qT)} שאלות${B.notes ? ` · ${esc(B.notes)}` : ''}</p>
+    <div class="acts">${tag(`${nf.format(T.chapters)} פרקים`)}${tag(`${nf.format(T.qT)} שאלות`)}</div>
+    ${B.notes ? `<p class="muted">${esc(B.notes)}</p>` : ''}
     <h3>עדכון תוכן</h3>
     <p>קיבלת קובץ עדכון (מסתיים ב-<span dir="ltr">.tcm</span>)? בוחרים אותו כאן. התוכן מתחלף, וכל הסימונים שלך (ידעתי / לא ידעתי, פרקים שלמדתי) נשארים.</p>
-    <label class="btn fill file">בחירת קובץ עדכון<input type="file" id="packFile"></label>
-    <p class="status" id="packStatus" aria-live="polite"></p>
+    <div class="acts">${fileButton('בחירת קובץ עדכון', 'packFile', 'fill')}</div>
+    <div class="status set-note" id="packStatus" aria-live="polite"></div>
   </section>`;
 }
 function accountSection(){
   return `<section class="card set" aria-labelledby="sec-account"><h2 id="sec-account">החשבון שלי</h2>
-    <div class="acts" id="logoutActs">${logoutButtons('idle')}</div>
+    ${user.name ? `<p>נכנסת בשם <b>${esc(user.name)}</b>.</p>` : ''}
+    <div id="logoutActs" aria-live="polite">${logoutStep('idle')}</div>
     <p class="status" id="logoutStatus" aria-live="polite"></p>
   </section>`;
 }
@@ -54,17 +63,24 @@ function backupSection(T){
     : 'ההתקדמות נשמרת במכשיר הזה בלבד. כדאי לשמור מדי פעם קובץ גיבוי, למשל לפני החלפת מכשיר. אפשר גם להעביר את ההתקדמות למכשיר אחר עם הקובץ הזה.';
   return `<section class="card set" aria-labelledby="sec-backup"><h2 id="sec-backup">גיבוי ההתקדמות</h2>
     <p>${where}</p>
-    <p class="muted">עד עכשיו: ${nf.format(T.learned)} פרקים שלמדתי, ${nf.format(T.qK)} שאלות שידעתי, ${nf.format(T.qU)} שלא ידעתי.</p>
-    <div class="acts"><button class="btn tint" data-set="backup">שמירת קובץ גיבוי</button><label class="btn tint file">שחזור מקובץ גיבוי<input type="file" id="restoreFile"></label></div>
-    <p class="status" id="restoreStatus" aria-live="polite"></p>
+    <div class="acts">${tag(`${nf.format(T.learned)} פרקים שלמדתי`)}${tag(`${nf.format(T.qK)} שאלות שידעתי`, 'k')}${tag(`${nf.format(T.qU)} שלא ידעתי`, 'u')}</div>
+    <div class="acts">${button('שמירת קובץ גיבוי', { kind: 'tint', attrs: { 'data-set': 'backup' } })}${fileButton('שחזור מקובץ גיבוי', 'restoreFile', 'tint')}</div>
+    <div class="status set-note" id="restoreStatus" aria-live="polite"></div>
   </section>`;
 }
 function installSection(){
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const how = standalone
     ? `<p>האפליקציה מותקנת ועובדת גם בלי אינטרנט.</p>`
-    : `<p><b>באייפון:</b> בספארי, כפתור השיתוף ואז "הוספה למסך הבית".<br><b>באנדרואיד:</b> בכרום, תפריט שלוש הנקודות ואז "התקנת אפליקציה" או "הוספה למסך הבית".<br><b>במחשב:</b> בכרום או באדג', סמל ההתקנה בשורת הכתובת.</p>`;
+    : `<ul class="pts"><li><b>באייפון:</b> בספארי, כפתור השיתוף ואז "הוספה למסך הבית".</li><li><b>באנדרואיד:</b> בכרום, תפריט שלוש הנקודות ואז "התקנת אפליקציה" או "הוספה למסך הבית".</li><li><b>במחשב:</b> בכרום או באדג', סמל ההתקנה בשורת הכתובת.</li></ul>`;
   return `<section class="card set" aria-labelledby="sec-install"><h2 id="sec-install">התקנה במכשיר</h2>${how}</section>`;
+}
+/* the outcome of an action, as a message in its status line. A status line that sits inside a message
+   (the "new content" message on the home screen) gets plain text */
+function showNote(status, kind, text){
+  if (!status) return;
+  if (status.closest('.banner')) status.textContent = text;
+  else status.innerHTML = message({ kind, text });
 }
 
 /* ---------- backup file ---------- */
@@ -98,26 +114,26 @@ async function restoreBackup(file){
     }
     setState(merged);
     save();
-    status.textContent = 'ההתקדמות שוחזרה ומוזגה עם מה שכבר היה במכשיר.';
+    showNote(status, 'ok', 'ההתקדמות שוחזרה ומוזגה עם מה שכבר היה במכשיר.');
     setTimeout(() => render(true), 1200);
-  } catch (x) { status.textContent = 'זה לא נראה כמו קובץ גיבוי של האפליקציה.'; }
+  } catch (x) { showNote(status, 'err', 'זה לא נראה כמו קובץ גיבוי של האפליקציה.'); }
 }
 
 /* ---------- signing out: the progress on the device is deleted only after the server confirmed it has it,
    or after the learner chose to leave without it ---------- */
-const LOGOUT_STEPS = {
-  idle: [['logout', 'יציאה מהחשבון']],
-  confirm: [['logout-send', 'כן, לצאת'], ['logout-cancel', 'ביטול']],
-  unsaved: [['logout-send', 'לנסות לשלוח שוב'], ['backup', 'שמירת קובץ גיבוי'], ['logout-anyway', 'לצאת בלי לשמור'], ['logout-cancel', 'ביטול']],
-};
-function logoutButtons(step){
-  return LOGOUT_STEPS[step].map(([action, label]) => `<button class="btn tint" data-set="${action}">${label}</button>`).join('');
+const UNSAVED_ACTS = [['logout-send', 'לנסות לשלוח שוב', 'fill'], ['backup', 'שמירת קובץ גיבוי', 'tint'], ['logout-anyway', 'לצאת בלי לשמור', 'danger'], ['logout-cancel', 'ביטול', 'tint']];
+/* idle: the button. confirm: the question. unsaved: what was not sent, and the four ways on from there */
+function logoutStep(step){
+  if (step === 'confirm') return confirmBox({ text: 'לצאת מהחשבון במכשיר הזה?', yes: { label: 'כן, לצאת', attrs: { 'data-set': 'logout-send' } }, no: { label: 'ביטול', attrs: { 'data-set': 'logout-cancel' } } });
+  if (step === 'unsaved') return message({ kind: 'err', text: unsavedMessage(),
+    action: `<div class="acts">${UNSAVED_ACTS.map(([action, label, kind]) => button(label, { kind, sm: true, attrs: { 'data-set': action } })).join('')}</div>` });
+  return `<div class="acts">${button('יציאה מהחשבון', { kind: 'tint', attrs: { 'data-set': 'logout' } })}</div>`;
 }
-function showLogoutStep(step, message){
+function showLogoutStep(step){
   const acts = byId('logoutActs');
   if (!acts) return;                     // the learner moved to another screen meanwhile
-  acts.innerHTML = logoutButtons(step);
-  byId('logoutStatus').textContent = message;
+  acts.innerHTML = logoutStep(step);
+  byId('logoutStatus').textContent = '';
   acts.querySelector('button').focus();
 }
 function unsavedMessage(){
@@ -128,7 +144,7 @@ async function sendThenSignOut(){
   byId('logoutActs').querySelectorAll('button').forEach(b => { b.disabled = true; });
   byId('logoutStatus').textContent = 'שולחת את ההתקדמות האחרונה…';
   const confirmed = await Promise.race([pushNow(), wait(SEND_TIMEOUT).then(() => false)]);
-  if (!confirmed || localStorage.getItem(DIRTY_KEY)) showLogoutStep('unsaved', unsavedMessage());
+  if (!confirmed || localStorage.getItem(DIRTY_KEY)) showLogoutStep('unsaved');
   else await signOut();
 }
 async function signOut(){
@@ -149,9 +165,9 @@ async function installFailed(error, status){
   const index = await Store.index().catch(() => null);
   if (index && index.version !== B.version) { location.reload(); return; }      // the new content did go in
   const fromApp = /[א-ת]/.test(error && error.message || '') ? error.message : 'העדכון נכשל.';
-  status.textContent = index
+  showNote(status, 'err', index
     ? `${fromApp} התוכן הקודם נשאר במכשיר. אפשר לנסות שוב.`
-    : 'העדכון נעצר באמצע, והתוכן במכשיר לא שלם. כדאי לנסות שוב עכשיו, בלי לסגור את האפליקציה. ההתקדמות שלך שמורה.';
+    : 'העדכון נעצר באמצע, והתוכן במכשיר לא שלם. כדאי לנסות שוב עכשיו, בלי לסגור את האפליקציה. ההתקדמות שלך שמורה.');
 }
 async function installFromFile(file){
   const status = byId('packStatus');
@@ -169,8 +185,8 @@ async function installFromServer(button){
 const ACTIONS = {
   backup: saveBackup,
   remote: installFromServer,
-  logout: () => showLogoutStep('confirm', ''),
-  'logout-cancel': () => showLogoutStep('idle', ''),
+  logout: () => showLogoutStep('confirm'),
+  'logout-cancel': () => showLogoutStep('idle'),
   'logout-send': sendThenSignOut,
   'logout-anyway': signOut,
 };
