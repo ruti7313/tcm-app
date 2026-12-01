@@ -1,74 +1,67 @@
 /* Chapter summary screen: the study units of one chapter. */
-import { B, ensure, isAdmin, registerScreen } from './core.js';
-import { esc, nf, navbar, waitView, chLabel, editBtn, editForm, md, figsHtml, doneBox } from './ui.js';
+import { B, app, ensure, isAdmin, registerScreen } from './core.js';
+import { navbar, chapterHead, waitView, editBtn, editForm, unitCard, prose, pointList, noteBox, clinicBox, dataTable, figsHtml, quoteBox, wordTags, pointBox, unitList, doneBox } from './ui.js';
 
 const has = list => !!(list && list.length);
-const cells = (tag, row) => row.map(x => `<${tag}>${esc(x)}</${tag}>`).join('');
 
-function bullets(items){
-  return `<ul class="kp">${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
-}
-
-function tableHtml(tb){
-  const rows = tb.rows.map(r => `<tr>${cells('td', r)}</tr>`).join('');
-  return `<div class="tbl"><table><thead><tr>${cells('th', tb.header)}</tr></thead><tbody>${rows}</tbody></table></div>`;
-}
-
-/* An acupuncture point: its code and names, then the sections the book gives for it. */
-function pointHtml(pt){
-  const text = (title, s) => s ? `<h3>${title}</h3><p>${esc(s)}</p>` : '';
-  const list = (title, items) => has(items) ? `<h3>${title}</h3>${bullets(items)}` : '';
-  const english = pt.name_en ? `<span class="en" lang="en">${esc(pt.name_en)}</span>` : '';
-  return `<div class="pt"><div class="pt-h"><span class="pt-code num" translate="no" dir="ltr">${esc(pt.code)}</span><span class="pt-name" translate="no" lang="zh-Latn">${esc(pt.pinyin || '')}</span>${english}</div>
-  ${text('מיקום', pt.location_he)}${list('אופי', pt.nature_he)}${list('פעולות', pt.actions_he)}${list('התוויות', pt.indications_he)}${text('דיקור', pt.needling_he)}</div>`;
-}
-
-function termHtml(t){
-  let origin = '';
-  if (t.pinyin) origin = ` <span class="en" translate="no" lang="zh-Latn">${esc(t.pinyin)}</span>`;
-  else if (t.en) origin = ` <span class="en" translate="no" lang="en">${esc(t.en)}</span>`;
-  return `<span class="term">${esc(t.he)}${origin}</span>`;
-}
-
-/* The line above a unit title: the page in the book, and for the admin also the unit id. */
-function unitRef(u){
-  const page = `עמ' ${esc(u.pages)}`;
-  return isAdmin() ? `${esc(u.id)} · ${page}` : page;
-}
-
+/* "לזכור" is a note; a unit that has only key points shows them as a plain list under a small heading. */
 function keyPointsHtml(u){
-  const remember = has(u.remember_he);
-  const points = remember ? u.remember_he : u.key_points_he;
-  if (!has(points)) return '';
-  return `<h3>${remember ? 'לזכור' : 'נקודות מפתח'}</h3>${bullets(points)}`;
+  if (has(u.remember_he)) return noteBox(u.remember_he);
+  return has(u.key_points_he) ? `<h3>נקודות מפתח</h3>${pointList(u.key_points_he)}` : '';
 }
 
-function unitHtml(u, i, num){
-  let h = `<article class="card unit" id="u${i}" aria-labelledby="uh${i}"><span class="uid num" translate="no">${unitRef(u)}</span>
-  <div class="unit-h"><h2 id="uh${i}">${esc(u.title_he)}</h2>${editBtn('u', u.id)}</div>${editForm('u', u.id, u, num)}<div class="txt">${md(u.summary_he)}</div>`;
-  if (u.point) h += pointHtml(u.point);
-  h += keyPointsHtml(u);
-  if (u.table) h += tableHtml(u.table);
-  if (has(u.figs)) h += figsHtml(u.figs);
-  if (u.clinical_he) h += `<div class="clin"><b>בקליניקה</b><p>${esc(u.clinical_he)}</p></div>`;
-  if (u.quote) h += `<blockquote lang="en" dir="ltr">“${esc(u.quote.en)}”<cite>${esc(u.quote.source)}</cite></blockquote>`;
-  if (has(u.terms)) h += `<div class="terms">${u.terms.map(termHtml).join('')}</div>`;
-  return h + `</article>`;
+/* The small grey line at the end of a unit: the page in the book, and for the admin also the unit id.
+   Both read left to right inside the Hebrew line (a range of pages is "44–45"), so each sits in a
+   left-to-right isolate: the characters U+2066 and U+2069. */
+const ltr = text => `\u2066${text}\u2069`;
+function unitRef(u){
+  return isAdmin() ? `${ltr(u.pages)} · ${ltr(u.id)}` : ltr(u.pages);
 }
 
-/* The links to the units: shown folded above the units on a phone, and beside them on a wide screen. */
-function unitLinks(units, num){
-  return `<ol>${units.map((u, i) => `<li><a href="#summary-${num}" data-goto="u${i}">${esc(u.title_he)}</a></li>`).join('')}</ol>`;
+function unitHtml(u, i, total, num){
+  let body = u.summary_he ? prose(u.summary_he) : '';
+  if (u.point) body += pointBox(u.point);
+  body += keyPointsHtml(u);
+  if (u.table) body += dataTable(u.table);
+  if (has(u.figs)) body += figsHtml(u.figs);
+  if (u.clinical_he) body += clinicBox(u.clinical_he);
+  if (u.quote) body += quoteBox(u.quote);
+  if (has(u.terms)) body += wordTags(u.terms);
+  return unitCard({ i, total, title: u.title_he, body, page: unitRef(u), edit: editBtn('u', u.id), form: editForm('u', u.id, u, num) });
 }
+
+/* ---------- the unit being read: marked in the list of units ---------- */
+const reading = { num: null, i: 0 };
+/* the last unit whose top has passed under the floating bar */
+function unitAtTop(){
+  const line = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--barh')) + 40;
+  let at = 0;
+  app.querySelectorAll('.ucard').forEach((card, i) => { if (card.getBoundingClientRect().top <= line) at = i; });
+  return at;
+}
+let queued = false;
+function markReading(){
+  queued = false;
+  if (document.documentElement.dataset.view !== 'summary') return;
+  const at = unitAtTop();
+  if (at === reading.i) return;
+  reading.i = at;
+  app.querySelectorAll('.ulist a').forEach(a => {
+    if (a.dataset.goto === 'u' + at) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(markReading); } }, { passive: true });
 
 function summary(c){
   if (!ensure(c)) return waitView(c, 'summary');
   const units = B.content[c.num].units;
-  const links = unitLinks(units, c.num);
+  if (reading.num !== c.num) { reading.num = c.num; reading.i = 0; }
+  /* drawing the page again (a wording fix, "I finished") keeps the folded list as the learner left it */
+  const open = !!app.querySelector(`details.ulist[open] a[href="#summary-${c.num}"]`);
   return navbar(c, 'summary') + `<main id="main" class="wrap rd" tabindex="-1"><div class="col">
-  <p class="eyebrow">${chLabel(c)}</p><h1 class="large">${esc(c.he)}</h1><p class="sub en" translate="no" lang="en">${esc(c.en)}</p>
-  <details class="toc-m"><summary>${nf.format(units.length)} יחידות בפרק</summary>${links}</details>
-  ${units.map((u, i) => unitHtml(u, i, c.num)).join('')}${doneBox(c)}</div><nav class="toc" aria-label="יחידות בפרק"><b>יחידות בפרק</b>${links}</nav></main>`;
+  ${chapterHead(c, 'summary')}${unitList(units, c.num, { open, cur: reading.i })}
+  ${units.map((u, i) => unitHtml(u, i, units.length, c.num)).join('')}${doneBox(c)}</div>${unitList(units, c.num, { side: true, cur: reading.i })}</main>`;
 }
 
-registerScreen('summary', { view: r => summary(r.c) });
+/* a new address starts at the top of the page, so the first unit is the one being read */
+registerScreen('summary', { view: r => summary(r.c), route(){ reading.i = 0; } });
