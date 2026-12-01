@@ -100,11 +100,18 @@ function quizSession(c){
 function quizCurrent(s){ return s.redo || s.sets[s.si] || []; }
 
 /* everything the parts of the screen need. The place is kept in range here, once;
-   pos === cur.length means the end of the set */
+   pos === cur.length means the end of the set.
+   An open question that she arrives at always shows its question, also when she turned it earlier in the visit:
+   the turn is forgotten when the place changes (s.at is the question that was showing last) */
 function quizViewState(c){
-  const s = quizSession(c), cur = quizCurrent(s);
+  const s = quizSession(c), cur = quizCurrent(s), questions = qa(c.num);
   s.pos = Math.max(0, Math.min(s.pos, cur.length));
-  return { c, s, cur, marks: A(c.num), questions: qa(c.num), sc: score(c.num) };
+  const i = cur[s.pos];
+  if (s.at !== i) {
+    if (i != null && !questions[i].o) delete shown[quizKeyOf(c.num, i)];
+    s.at = i;
+  }
+  return { c, s, cur, marks: A(c.num), questions, sc: score(c.num) };
 }
 
 function quizCount(cur, marks){
