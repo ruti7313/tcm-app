@@ -12,7 +12,19 @@ export async function readPack(blob){
   let p; try { p = JSON.parse(text); } catch (e) { throw new Error('זה לא נראה כמו קובץ עדכון של האפליקציה.'); }
   if (!p || p.format !== 'tcm-pack' || !p.content || !p.book) throw new Error('זה לא נראה כמו קובץ עדכון של האפליקציה.');
   if (p.formatVersion > 1) throw new Error('קובץ העדכון חדש יותר מהאפליקציה. צריך קודם להוריד גרסה חדשה של האפליקציה.');
+  if (!validPack(p)) throw new Error('קובץ העדכון פגום. כדאי להוריד אותו שוב.');
   return p;
+}
+/* the parts of a content file that the screens rely on, or that end up in the page's markup */
+function validPack(p){
+  const id = x => typeof x === 'string' && /^[a-z0-9]+(?:-\d+)?$/.test(x);
+  const int = x => Number.isInteger(Number(x)) && String(x).trim() !== '';
+  const chapter = c => c && id(c.num) && Array.isArray(c.subs) && c.subs.every(s => Array.isArray(s) && int(s[0])) && Array.isArray(c.pages) && c.pages.length === 2 && c.pages.every(int);
+  const part = pt => pt && int(pt.num) && Array.isArray(pt.chapters) && pt.chapters.every(chapter);
+  const figure = d => typeof d === 'string' && /^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/=]+$/.test(d);
+  return Array.isArray(p.book.parts) && p.book.parts.every(part)
+    && Object.entries(p.content).every(([num, c]) => id(num) && c && Array.isArray(c.qa))
+    && Object.values(p.figs || {}).every(figure);
 }
 export async function installPack(blob, status){
   const say = t => { if (status) status.textContent = t; };

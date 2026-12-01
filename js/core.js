@@ -15,7 +15,19 @@ export const loading = {};
 /* ---------- progress: kept on this device, and across content updates ---------- */
 export const LS = 'tcm-progress-v1';
 export let state = { learned: {}, ans: {}, t: 0 };
-export function norm(s){ return { learned: s && s.learned || {}, ans: s && s.ans || {}, t: s && s.t || 0 }; }
+/* Progress can arrive from this device, from the server or from a backup file. Whatever its source, only the
+   known shape is kept: learned[chapter] = true/false, ans[chapter][question] = 'k' / 'u' / '' (cleared). */
+const MARKS = ['k', 'u', ''];
+const plain = o => (o && typeof o === 'object' && !Array.isArray(o) ? Object.entries(o).filter(([k]) => k !== '__proto__') : []);
+export function norm(s){
+  const learned = {}, ans = {};
+  for (const [chapter, v] of plain(s && s.learned)) learned[chapter] = v === true;
+  for (const [chapter, marks] of plain(s && s.ans)) {
+    ans[chapter] = {};
+    for (const [question, mark] of plain(marks)) if (MARKS.includes(mark)) ans[chapter][question] = mark;
+  }
+  return { learned, ans, t: Number(s && s.t) || 0 };
+}
 export function setState(s){ state = s; }
 export function save(){
   state.t = Date.now();
@@ -169,7 +181,7 @@ export function startApp(b){
     }).catch(() => {});
   }
   window.addEventListener('tcm-remote-update', e => { remoteUpd = e.detail; render(true); });
-  window.addEventListener('hashchange', () => { Object.values(screens).forEach(s => s.route?.()); render(); });
+  window.addEventListener('hashchange', () => { ui.edit = null; Object.values(screens).forEach(s => s.route?.()); render(); });
   app.addEventListener('change', e => {
     const t = e.target;
     if (t.dataset.learn) { setLearned(t.dataset.learn, t.checked); render(true); }

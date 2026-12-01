@@ -230,6 +230,8 @@ function quizPractice(v){
 function quiz(c){
   if (!ensure(c)) return waitView(c, 'quiz');
   const v = quizViewState(c);
+  const shownId = qa(c.num)[v.cur[v.s.pos]]?.id;
+  if (ui.edit && !(ui.edit.kind === 'q' && ui.edit.id === shownId)) ui.edit = null;       // the form belongs to another question or screen
   return navbar(c, 'quiz') + `<main id="main" class="wrap qz" tabindex="-1">
   <div class="qz-head">${quizHeader(v)}${quizControls(v)}${v.cur.length ? quizDots(v) : ''}</div>
   ${quizPractice(v)}

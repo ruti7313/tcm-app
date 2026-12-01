@@ -13,7 +13,7 @@ function showEntryPage(title, intro, body){
 export function loginScreen(msg){
   showEntryPage('כניסה', 'מקלידים את קוד הכניסה האישי שקיבלת מרותי. צריך לעשות את זה רק פעם אחת בכל מכשיר.',
     `<form class="card set" id="loginForm"><label class="lbl" for="code">קוד כניסה</label>
-  <input id="code" name="code" class="inp" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required>
+  <input id="code" name="code" class="inp" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" required>
   <button class="btn fill" type="submit">כניסה</button><p class="status" id="loginStatus" aria-live="polite">${msg || ''}</p></form>`);
   document.getElementById('code').focus();
   document.getElementById('loginForm').addEventListener('submit', signIn);
@@ -47,5 +47,5 @@ async function loadFirstContent(e){
   if (!file) return;
   e.target.value = '';                   // so choosing the same file again, after a failure, starts again
   try { await installPack(file, status); location.hash = ''; location.reload(); }
-  catch (x) { status.textContent = x.message || 'הטעינה נכשלה. אפשר לנסות שוב.'; }
+  catch (x) { status.textContent = x?.message || 'הטעינה נכשלה. אפשר לנסות שוב.'; }
 }

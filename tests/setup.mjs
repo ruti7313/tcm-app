@@ -2,6 +2,6 @@
 const store = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 globalThis.localStorage = store();
 globalThis.sessionStorage = store();
-globalThis.document = { getElementById: () => ({ addEventListener() {} }), documentElement: { dataset: {} } };
+globalThis.document = { getElementById: () => ({ addEventListener() {} }), addEventListener() {}, documentElement: { dataset: {} } };
 globalThis.window = globalThis;
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });

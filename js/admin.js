@@ -1,7 +1,7 @@
 /* Admin screen (only for users marked מנהלת = כן in the sheet): learners, content updates, recent sign-ins. */
 import { B, user, isAdmin, parse, render, registerScreen } from './core.js';
 import { api } from './sync.js';
-import { esc, nf, CHEV } from './ui.js';
+import { esc, nf, CHEV, syncNotice } from './ui.js';
 
 let adminData = null;   // the server's overview, or { error }
 let adminBusy = false;
@@ -25,7 +25,7 @@ function newCode(){ return 'tcm-' + String(Math.floor(1000 + Math.random() * 900
 /* ---------- the page frame ---------- */
 const HEAD = `<header class="bar"><div class="bar-in"><a class="back" href="#home">${CHEV}<span>כל הפרקים</span></a><span class="bar-t">ניהול</span><span class="bar-sp"></span></div></header>`;
 function page(body, cls = ''){
-  return HEAD + `<main id="main" class="wrap${cls}" tabindex="-1">${body}</main>`;
+  return HEAD + syncNotice() + `<main id="main" class="wrap${cls}" tabindex="-1">${body}</main>`;
 }
 function notice(text, more = ''){
   return page(`<h1 class="large">ניהול</h1><p class="card set" aria-live="polite">${text}${more}</p>`);

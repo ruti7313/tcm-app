@@ -3,7 +3,7 @@ import { B, state, user, LS, norm, setState, save, render, totals, pushNow, inst
 import { USER_KEY } from './sync.js';
 import { Store } from './store.js';
 import { installPack, downloadLatest } from './pack.js';
-import { esc, nf, CHEV } from './ui.js';
+import { esc, nf, CHEV, syncNotice } from './ui.js';
 
 const DIRTY_KEY = 'tcm-dirty';           // core sets it on every change and removes it only after the server confirmed a save
 const SEND_TIMEOUT = 20000;              // how long signing out waits for the server before asking the learner
@@ -13,7 +13,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 /* ---------- the page ---------- */
 function settingsView(){
   const T = totals();
-  return `<header class="bar"><div class="bar-in"><a class="back" href="#home">${CHEV}<span>כל הפרקים</span></a><span class="bar-t">הגדרות</span><span class="bar-sp"></span></div></header>
+  return `<header class="bar"><div class="bar-in"><a class="back" href="#home">${CHEV}<span>כל הפרקים</span></a><span class="bar-t">הגדרות</span><span class="bar-sp"></span></div></header>${syncNotice()}
   <main id="main" class="wrap rd set-pg" tabindex="-1"><div class="col">
   <h1 class="large">הגדרות ועדכונים</h1>
   ${noticesHtml()}
@@ -100,9 +100,13 @@ async function restoreBackup(file){
   try {
     const backup = JSON.parse(await file.text());
     if (!backup || backup.format !== 'tcm-progress') throw new Error('not a backup');
-    const merged = { learned: { ...state.learned, ...backup.learned }, ans: { ...state.ans } };
-    for (const chapter in backup.ans || {}) merged.ans[chapter] = { ...(state.ans[chapter] || {}), ...backup.ans[chapter] };
-    setState(norm(merged));
+    const saved = norm(backup), merged = norm(state);
+    for (const chapter in saved.learned) if (saved.learned[chapter]) merged.learned[chapter] = true;
+    for (const chapter in saved.ans) {
+      const marks = merged.ans[chapter] || (merged.ans[chapter] = {});
+      for (const question in saved.ans[chapter]) if (saved.ans[chapter][question]) marks[question] = saved.ans[chapter][question];
+    }
+    setState(merged);
     save();
     status.textContent = 'ההתקדמות שוחזרה ומוזגה עם מה שכבר היה במכשיר.';
     setTimeout(() => render(true), 1200);
@@ -133,12 +137,12 @@ function unsavedMessage(){
 async function sendThenSignOut(){
   byId('logoutActs').querySelectorAll('button').forEach(b => { b.disabled = true; });
   byId('logoutStatus').textContent = 'שולחת את ההתקדמות האחרונה…';
-  await Promise.race([pushNow(), wait(SEND_TIMEOUT)]);
-  if (localStorage.getItem(DIRTY_KEY)) showLogoutStep('unsaved', unsavedMessage());
+  const confirmed = await Promise.race([pushNow(), wait(SEND_TIMEOUT).then(() => false)]);
+  if (!confirmed || localStorage.getItem(DIRTY_KEY)) showLogoutStep('unsaved', unsavedMessage());
   else await signOut();
 }
 async function signOut(){
-  [USER_KEY, LS, DIRTY_KEY].forEach(key => localStorage.removeItem(key));
+  [USER_KEY, LS, DIRTY_KEY, 'tcm-last'].forEach(key => localStorage.removeItem(key));
   await Store.saveProgress(norm(null)).catch(() => {});
   location.hash = '';
   location.reload();

@@ -34,6 +34,12 @@ test('progress: the saved shape is exactly learned, ans, t', () => {
   assert.deepEqual(norm({ learned: { 3: true }, extra: 1 }), { learned: { 3: true }, ans: {}, t: 0 });
 });
 
+test('progress: anything that is not a known mark is dropped on the way in', () => {
+  const dirty = { learned: { 1: 'yes', 2: true }, ans: { 1: { q1: 'k', q2: '"><img src=x onerror=alert(1)>', q3: 7, q4: '' }, 2: 'oops' }, t: '50', extra: 1 };
+  assert.deepEqual(norm(dirty), { learned: { 1: false, 2: true }, ans: { 1: { q1: 'k', q4: '' }, 2: {} }, t: 50 });
+  assert.equal(Object.getPrototypeOf(norm(JSON.parse('{"ans":{"__proto__":{"x":"k"}}}')).ans), Object.prototype);
+});
+
 test('content version: compared by its digits', () => {
   assert.ok(vnum('2026.11.29.2029') > vnum('2026.11.29.1900'));
   assert.equal(vnum(''), '0');

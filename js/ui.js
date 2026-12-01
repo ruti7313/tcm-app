@@ -18,7 +18,7 @@ export function navbar(c, cur){
   <nav class="seg" aria-label="מצב לימוד"><a href="#summary-${c.num}" ${cur==='summary'?'aria-current="page"':''}>תקציר</a><a href="#quiz-${c.num}" ${cur==='quiz'?'aria-current="page"':''}>שאלות</a></nav>${pline(c)}</header>${syncNotice()}`;
 }
 /* a message that must be seen on every screen */
-function syncNotice(){ return syncNote ? `<div class="notice"><p class="banner" role="status">${esc(syncNote)}</p></div>` : ''; }
+export function syncNotice(){ return syncNote ? `<div class="notice"><p class="banner" role="status">${esc(syncNote)}</p></div>` : ''; }
 export function pline(c){
   const s = score(c.num);
   return s.total ? `<div class="pline" role="img" aria-label="ידעתי ${s.k}, לא ידעתי ${s.u}, מתוך ${s.total} שאלות בפרק"><i class="k" style="width:${100 * s.k / s.total}%"></i><i class="u" style="width:${100 * s.u / s.total}%"></i></div>` : '';
@@ -33,7 +33,7 @@ export function chLabel(c){ return c.label === 'מבוא' ? `חלק ${c.part.num
 export function waitView(c, cur){ const err = loading[c.num] === 'err'; return navbar(c, cur) + `<main id="main" class="wrap" tabindex="-1"><p class="eyebrow">${chLabel(c)}</p><h1 class="large">${esc(c.he)}</h1><p class="card empty" aria-live="polite">${err ? 'לא הצלחתי לטעון את הפרק. אפשר לנסות לטעון שוב את קובץ התוכן בעמוד ההגדרות.' : 'טוען את הפרק…'}</p></main>`; }
 
 /* ---------- figures ---------- */
-export function figsHtml(fs){ return `<div class="figs">${fs.map(g => { const isFig = /^איור/.test(g.cap); const alt = isFig ? `${g.cap} מהספר` : g.cap; return `<figure${g.w > 900 && fs.length === 1 ? ' class="wide"' : ''}><button class="fig" data-fig="${esc(g.f)}" aria-label="הגדלה: ${esc(alt)}"><img src="${g.d || 'figs/' + esc(g.f)}" alt="${esc(alt)}" width="${g.w}" height="${g.h}" loading="lazy" decoding="async"></button><figcaption>${esc(g.cap)}</figcaption></figure>`; }).join('')}</div>`; }
+export function figsHtml(fs){ return `<div class="figs">${fs.map(g => { const isFig = /^איור/.test(g.cap); const alt = isFig ? `${g.cap} מהספר` : g.cap; return `<figure${g.w > 900 && fs.length === 1 ? ' class="wide"' : ''}><button class="fig" data-fig="${esc(g.f)}" aria-label="הגדלה: ${esc(alt)}"><img src="${esc(g.d || 'figs/' + g.f)}" alt="${esc(alt)}" width="${Number(g.w) || ''}" height="${Number(g.h) || ''}" loading="lazy" decoding="async"></button><figcaption>${esc(g.cap)}</figcaption></figure>`; }).join('')}</div>`; }
 
 /* ---------- light markdown for answers and summaries: paragraphs, "- " bullets, "1. " numbered, **bold** ---------- */
 export function inl(t){ return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }

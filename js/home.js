@@ -19,6 +19,11 @@ function rememberOpenParts(nx){
   if (part && (part !== continuePart || !shown.length)) openParts.add(part);
   continuePart = part;
 }
+document.addEventListener('toggle', e => {
+  const part = e.target.matches?.('details.home-part') && e.target.dataset.part;
+  if (!part) return;
+  if (e.target.open) openParts.add(part); else openParts.delete(part);
+}, true);
 /* a chip jumps to a part: the part opens, and the shared code scrolls to it */
 function openJumpTarget(t){
   const part = t.dataset.goto && document.querySelector(`#${t.dataset.goto} details.home-part`);
