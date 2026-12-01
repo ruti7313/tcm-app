@@ -1,5 +1,5 @@
 /* Questions screen: practice in sets, show the answer, mark "knew it" or "did not know". */
-import { A, state, ui, app, qa, ensure, score, save, render, registerScreen } from './core.js';
+import { A, ui, app, qa, ensure, score, save, render, registerScreen, clearChapter } from './core.js';
 import { esc, nf, navbar, waitView, chLabel, editBtn, editForm, figsHtml, md, doneBox, CHEV } from './ui.js';
 
 const FILTERS = [['all', 'כל השאלות'], ['open', 'שלא סימנתי'], ['u', 'שלא ידעתי'], ['k', 'שידעתי']];
@@ -298,7 +298,7 @@ function quizAfterSet(t, s, num){
 
 function quizForgetChapter(num){
   const prefix = quizKeyOf(num, '');
-  delete state.ans[num];
+  clearChapter(num);          // the marks are emptied, not removed, so the reset also reaches her other devices
   delete ui.sess[num];
   for (const store of [shown, ui.pick]) {
     for (const key in store) if (key.startsWith(prefix)) delete store[key];

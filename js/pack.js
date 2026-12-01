@@ -22,7 +22,7 @@ export async function installPack(blob, status){
   if (cur && cur.bookId && p.bookId && cur.bookId !== p.bookId) throw new Error('הקובץ שייך לספר אחר.');
   await Store.importPack(p, f => say(`שומרת את התוכן במכשיר… ${Math.round(f * 100)}%`));
   try { await navigator.storage?.persist?.(); } catch (e) {}
-  sessionStorage.setItem('tcm-installed', JSON.stringify({ date: p.date, version: p.version, notes: p.notes || '', was: cur ? cur.date : '' }));
+  try { sessionStorage.setItem('tcm-installed', JSON.stringify({ date: p.date, version: p.version, notes: p.notes || '', was: cur ? cur.date : '' })); } catch (e) {}      // the install itself succeeded; only the "what is new" note is lost
   say('התוכן הותקן.');
   return p;
 }

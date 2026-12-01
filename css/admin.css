@@ -1,7 +1,6 @@
 /* Admin screen: layout only. */
 .adm .set{max-width:none}
 .adm-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-8)}
-.adm .tag{font-size:var(--fs-11);background:var(--tint-soft);color:var(--tint);border-radius:var(--r-6);padding:var(--s-1) var(--s-6);white-space:nowrap}
 .adm-who,.adm-h h2{min-width:0;overflow-wrap:anywhere}
 .adm td .adm-code{white-space:nowrap;max-width:20ch;overflow:hidden;text-overflow:ellipsis}
 .adm tr.off td,.adm-card.off .adm-who,.adm-card.off .adm-facts{opacity:.55}

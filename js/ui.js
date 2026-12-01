@@ -13,12 +13,12 @@ export const PENCIL = `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidd
 
 /* ---------- navigation bar, progress, chapter marks ---------- */
 export function navbar(c, cur){
-  if (!c) return `<header class="bar"><div class="bar-in"><span class="bar-t">${esc(B.title || 'יסודות הרפואה הסינית')}</span><span class="bar-sp"></span>${isAdmin() ? `<a class="btn tint sm" href="#admin">ניהול</a>` : ''}<a class="gear" href="#settings" aria-label="הגדרות ועדכונים">${GEAR}</a></div></header>${notice()}`;
+  if (!c) return `<header class="bar"><div class="bar-in"><span class="bar-t">${esc(B.title || 'יסודות הרפואה הסינית')}</span><span class="bar-sp"></span>${isAdmin() ? `<a class="btn tint sm" href="#admin">ניהול</a>` : ''}<a class="gear" href="#settings" aria-label="הגדרות ועדכונים">${GEAR}</a></div></header>${syncNotice()}`;
   return `<header class="bar"><div class="bar-in"><a class="back" href="#home">${CHEV}<span>כל הפרקים</span></a><span class="bar-t">${c.label === 'מבוא' ? 'מבוא' : 'פרק ' + c.num}</span><span class="bar-sp"></span></div>
-  <nav class="seg" aria-label="מצב לימוד"><a href="#summary-${c.num}" ${cur==='summary'?'aria-current="page"':''}>תקציר</a><a href="#quiz-${c.num}" ${cur==='quiz'?'aria-current="page"':''}>שאלות</a></nav>${pline(c)}</header>${notice()}`;
+  <nav class="seg" aria-label="מצב לימוד"><a href="#summary-${c.num}" ${cur==='summary'?'aria-current="page"':''}>תקציר</a><a href="#quiz-${c.num}" ${cur==='quiz'?'aria-current="page"':''}>שאלות</a></nav>${pline(c)}</header>${syncNotice()}`;
 }
 /* a message that must be seen on every screen */
-function notice(){ return syncNote ? `<div class="notice"><p class="banner" role="status">${esc(syncNote)}</p></div>` : ''; }
+function syncNotice(){ return syncNote ? `<div class="notice"><p class="banner" role="status">${esc(syncNote)}</p></div>` : ''; }
 export function pline(c){
   const s = score(c.num);
   return s.total ? `<div class="pline" role="img" aria-label="ידעתי ${s.k}, לא ידעתי ${s.u}, מתוך ${s.total} שאלות בפרק"><i class="k" style="width:${100 * s.k / s.total}%"></i><i class="u" style="width:${100 * s.u / s.total}%"></i></div>` : '';

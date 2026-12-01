@@ -100,9 +100,9 @@ figure.wide{grid-column:1/-1}
 .status{min-height:1.4em;color:var(--label-2);font-size:var(--fs-15)}
 .banner{background:var(--amber-soft);border-radius:var(--r-12);padding:var(--s-12) var(--s-14);margin:var(--s-12) 0 0}
 .banner.ok{background:var(--green-soft)}
+.tag{font-size:var(--fs-11);background:var(--tint-soft);color:var(--tint);border-radius:var(--r-6);padding:var(--s-1) var(--s-6);white-space:nowrap}
 .notice{max-width:760px;margin:0 auto;padding:0 var(--s-16)}
 .btn.sm{min-height:36px;padding:0 var(--s-12);margin-inline-start:var(--s-6)}
-.edit-b{border:0;background:var(--fill);color:var(--tint);border-radius:var(--r-8);font-size:var(--fs-12);padding:var(--s-4) var(--s-10);cursor:pointer;margin:var(--s-4) 0}
 .edit-f{background:var(--tint-soft);border-radius:var(--r-12);padding:var(--s-12);margin:var(--s-8) 0}
 .edit-f .ta{background:var(--card)}
 .ta{min-height:80px;padding:var(--s-10) var(--s-14);font:inherit}
@@ -116,7 +116,7 @@ figure.wide{grid-column:1/-1}
 .sel{position:relative;flex:1 1 140px;min-width:0}
 .sel select{width:100%;min-height:44px;border:0;border-radius:var(--r-10);background:var(--fill);color:var(--label);font:inherit;font-size:var(--fs-16);padding:0 var(--s-12);padding-inline-end:var(--s-32);-webkit-appearance:none;appearance:none;cursor:pointer;text-overflow:ellipsis}
 .sel::after{content:"";position:absolute;inset-inline-end:14px;top:50%;width:6px;height:6px;border:solid var(--label-3);border-width:0 0 1.5px 1.5px;transform:translateY(-70%) rotate(-45deg);pointer-events:none}
-.edit-b{display:inline-grid;place-items:center;width:36px;height:36px;padding:0;margin:0;background:transparent;color:var(--label-3);transition:background-color var(--t-160) ease,color var(--t-160) ease}
+.edit-b{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;padding:0;margin:0;border:0;border-radius:var(--r-8);background:transparent;color:var(--label-3);cursor:pointer;transition:background-color var(--t-160) ease,color var(--t-160) ease}
 @media (hover:hover) and (pointer:fine){
   .edit-b:hover{background:var(--fill);color:var(--tint)}
   .sel select:hover{background:var(--fill-2)}
