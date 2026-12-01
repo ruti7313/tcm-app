@@ -1,4 +1,4 @@
-/* Settings screen: content version and updates, the account, progress backup, the theme, installing on the device. */
+/* Settings screen: content version and updates, the account, progress backup, installing on the device. */
 import { B, state, user, LS, norm, setState, save, render, totals, pushNow, installedMsg, remoteUpd, registerScreen, onClick } from './core.js';
 import { USER_KEY } from './sync.js';
 import { Store } from './store.js';
@@ -20,7 +20,6 @@ function settingsView(){
   ${contentSection(T)}
   ${user ? accountSection() : ''}
   ${backupSection(T)}
-  ${themeSection()}
   ${installSection()}
   </div></main>`;
 }
@@ -58,15 +57,6 @@ function backupSection(T){
     <p class="muted">עד עכשיו: ${nf.format(T.learned)} פרקים שלמדתי, ${nf.format(T.qK)} שאלות שידעתי, ${nf.format(T.qU)} שלא ידעתי.</p>
     <div class="acts"><button class="btn tint" data-set="backup">שמירת קובץ גיבוי</button><label class="btn tint file">שחזור מקובץ גיבוי<input type="file" id="restoreFile"></label></div>
     <p class="status" id="restoreStatus" aria-live="polite"></p>
-  </section>`;
-}
-const THEMES = [['', 'לפי המכשיר'], ['light', 'בהיר'], ['dark', 'כהה']];
-function themeSection(){
-  const current = window.TcmTheme.get() || '';
-  const options = THEMES.map(([value, label]) => `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`).join('');
-  return `<section class="card set" aria-labelledby="sec-theme"><h2 id="sec-theme">מראה</h2>
-    <p>בהיר, כהה, או לפי ההגדרה של המכשיר.</p>
-    <div class="acts"><label class="sel set-theme"><span class="vh">מראה האפליקציה</span><select id="themeSel">${options}</select></label></div>
   </section>`;
 }
 function installSection(){
@@ -192,7 +182,6 @@ function settingsClick(t){
 }
 function settingsChange(e){
   const t = e.target, file = t.files && t.files[0];
-  if (t.id === 'themeSel') window.TcmTheme.set(t.value || null);
   if (t.id === 'packFile' && file) installFromFile(file);
   if (t.id === 'restoreFile' && file) restoreBackup(file);
   if (file) t.value = '';                // so choosing the same file again, after a failure, starts again

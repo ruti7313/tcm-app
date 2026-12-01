@@ -206,9 +206,8 @@ export function startApp(b){
     const t = e.target.closest('button,a,img');
     if (!t) return;
     const r = parse();
-    if (t.dataset.fig) { ui.openFig(t); return; }
-    if (t.tagName === 'IMG' && t.closest('.fig')) { ui.openFig(t.closest('.fig')); return; }
-    if (t.dataset.goto) { const d = t.closest('details.toc-m'); if (d) d.open = false; }
+    if (t.closest('.fig')) return;                       // a figure opens enlarged: the lightbox in ui.js handles it
+    if (t.dataset.goto) { const d = t.closest('details.toc-m, details.ulist'); if (d) d.open = false; }
     if (t.dataset.relogin) { signInAgain(); return; }
     if (screens[r.view].click?.(t, r, e)) return;
     if (t.dataset.edit) { ui.edit = t.dataset.edit === 'cancel' ? null : { kind: t.dataset.edit, id: t.dataset.eid }; render(true); setTimeout(() => app.querySelector('.edit-f textarea')?.focus(), 0); return; }
@@ -216,7 +215,6 @@ export function startApp(b){
     if (t.dataset.goto) { e.preventDefault(); document.getElementById(t.dataset.goto)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); return; }
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') document.getElementById('lb').hidden = true;
     const r = parse(); screens[r.view].key?.(e, r);
   });
   initUi();
