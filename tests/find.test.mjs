@@ -98,8 +98,13 @@ test('another name of a term (English, pinyin without tones, Chinese, an old nam
     assert.equal(r.questions.length, 2, 'the questions hold no English, and are found through the term');
   }
   assert.equal(findSearch(book, 'אבן אדומה').units.length, 0);
-  findAddNames(book, [['אבן אדומה', 'סלע אדום'], ['שם ישן', 'מונח שלא קיים']]);
-  assert.equal(findSearch(book, 'אבן אדומה').term.he, 'סלע אדום');
+  findAddNames(book, [['אבן אדומה', 'סלע אדום'], ['מפל', 'נהר זורם'], ['שלג', 'נהר'], ['שם ישן', 'מונח שלא קיים'], 'not a pair']);
+  const old = findSearch(book, 'אבן אדומה');
+  assert.deepEqual([old.term.he, old.from, old.to, old.units.length, old.questions.length], ['סלע אדום', 'אבן אדומה', 'סלע אדום', 2, 2]);
+  const phrase = findSearch(book, 'מפל');
+  assert.deepEqual([phrase.term, phrase.to, phrase.units.map(x => x.src.id)], [null, 'נהר זורם', ['A-1']], 'the name used now does not have to be a term');
+  assert.equal(findSearch(book, 'שלג').from, '', 'an old name that is still in the content is searched for as it is');
+  assert.equal(findSearch(book, 'שם ישן').units.length, 0);
   assert.equal(findSearch(book, 'סלע אדום').from, '', 'the term itself is not "another name"');
 });
 test('terms: offered while typing, terms that appear together, and the closest term to a typing mistake', () => {

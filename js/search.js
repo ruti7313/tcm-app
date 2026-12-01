@@ -125,7 +125,7 @@ function searchResults(ix){
   if (tab !== 'all' && !res[tab === 'u' ? 'units' : 'questions'].length) tab = 'all';
   const tabs = tabRow({ name: 'tab', label: 'אילו תוצאות', value: tab, options: [{ value: 'all', text: 'הכול', count: nu + nq }, { value: 'u', text: 'תקצירים', count: nu }, { value: 'q', text: 'שאלות', count: nq }] });
   const said = `<p class="vh" role="status">נמצאו ${nf.format(nu + nq)} תוצאות</p>`;
-  const other = res.from ? `<p class="sec-n">מציגה תוצאות של <b>${esc(res.term.he)}</b>, המונח שבו האפליקציה משתמשת ל-<bdi>${esc(res.from)}</bdi>.</p>` : '';
+  const other = res.from ? `<p class="sec-n">מציגה תוצאות של <b>${esc(res.to)}</b>, המונח שבו האפליקציה משתמשת ל-<bdi>${esc(res.from)}</bdi>.</p>` : '';
   const loose = res.loose ? `<p class="sec-n">לא מצאתי את המילים האלה ברצף. אלה המקומות שבהם כולן מופיעות.</p>` : '';
   if (tab === 'u') return tabs + said + other + loose + searchUnits(res, shownOf.u);
   if (tab === 'q') return tabs + said + other + loose + searchQuestions(res, shownOf.q);
@@ -182,7 +182,7 @@ function searchInput(e){
 }
 
 /* the text that was really searched for: the term's name, when another name of it was typed */
-function searchWords(res){ return res.from ? res.term.he : typed; }
+function searchWords(res){ return res.from ? res.to : typed; }
 
 function searchOpenUnit(t){
   const [num, i] = t.dataset.unit.split(':'), res = searchRun(index);

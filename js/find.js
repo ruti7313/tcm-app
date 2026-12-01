@@ -140,12 +140,18 @@ export function findBuild(chapters){
   const alias = new Map();
   const list = [...terms.values()].sort((a, b) => b.units - a.units);
   for (const f of ['he', 'en', 'pinyin', 'zh']) for (const e of list) { const key = findKey(e[f]); if (key && !alias.has(key)) alias.set(key, e); }
-  return { recs, terms, alias, list };
+  return { recs, terms, alias, list, old: new Map() };
 }
 
 /* old or other names of a term, from the content file: [[other name, the term's Hebrew name], ...] */
+/* An old name leads to the name that is used now only when the old name itself is nowhere in the content: a word
+   that is still in use (in another sense) is searched for as it is. The name used now does not have to be a term. */
 export function findAddNames(index, pairs){
-  for (const [other, he] of pairs || []) { const e = index.terms.get(he), key = findKey(other); if (e && key && !index.alias.has(key)) index.alias.set(key, e); }
+  for (const pair of pairs || []) {
+    if (!Array.isArray(pair) || typeof pair[0] !== 'string' || typeof pair[1] !== 'string') continue;
+    const key = findKey(pair[0]), he = pair[1].trim();
+    if (key && he && key !== findKey(he) && !index.alias.has(key) && !index.old.has(key)) index.old.set(key, he);
+  }
 }
 
 /* ---------- searching ---------- */
@@ -155,13 +161,12 @@ export function findAddNames(index, pairs){
    whole word; only when no place has it so (the word is still being typed) as the start of a word. When nothing
    holds the words in a row, the places that hold all of them anywhere (loose: true).
    When what was typed is another name of a term (English, pinyin, Chinese, an old name), the search is made for the
-   term's Hebrew name, and `from` says what was typed. */
+   name that is used now: `from` says what was typed, and `to` what was searched for instead. */
 export function findSearch(index, text){
   let typed = text, query = findQuery(typed, { whole: true });
   const empty = { query, term: null, from: '', loose: false, units: [], questions: [], chapters: 0 };
   if (!query) return empty;
-  const term = index.alias.get(query.key) || null;
-  let from = '';
+  let term = index.alias.get(query.key) || null, from = '';
   if (term && term.key !== query.key) { from = String(text).trim(); typed = term.he; query = findQuery(typed, { whole: true }); }
   const hits = pick => {
     const top = [], rest = [];
@@ -169,12 +174,18 @@ export function findSearch(index, text){
     return top.concat(rest);
   };
   let found = hits(t => findTest(query.row, t)), loose = false;
+  const now = !term && !found.length ? index.old.get(query.key) : '';
+  if (now) {                              // an old name that is not in the content: the search is for the name used now
+    from = String(text).trim(); typed = now; query = findQuery(typed, { whole: true });
+    term = index.alias.get(query.key) || null;
+    found = hits(t => findTest(query.row, t));
+  }
   if (!found.length) { query = findQuery(typed); found = hits(t => findTest(query.row, t)); }
   if (!found.length && query.words.length > 1) {
     found = index.recs.filter(r => query.each.every(re => findTest(re, r.head) || findTest(re, r.body)));
     loose = found.length > 0;
   }
-  return { query, term, from, loose, units: found.filter(r => r.k === 'u'), questions: found.filter(r => r.k === 'q'), chapters: new Set(found.map(r => r.num)).size };
+  return { query, term, from, to: from ? typed : '', loose, units: found.filter(r => r.k === 'u'), questions: found.filter(r => r.k === 'q'), chapters: new Set(found.map(r => r.num)).size };
 }
 
 /* terms to offer while typing: the ones with a word that starts with what was typed (in any of their names),
