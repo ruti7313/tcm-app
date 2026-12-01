@@ -48,6 +48,8 @@ export function A(n){
 let syncTimer = null;
 export let syncNote = '';             // shown on every screen when the learner's code stopped working
 const BLOCKED = 'הקוד שלך כבר לא פעיל. ההתקדמות נשמרת רק במכשיר הזה ולא נשלחת לרותי.';
+/* the learner got a new code: back to the sign-in screen. The progress stays on the device and is merged after she signs in */
+function signInAgain(){ localStorage.removeItem(USER_KEY); localStorage.setItem('tcm-dirty', '1'); location.hash = ''; location.reload(); }
 function setSyncNote(text){ if (text === syncNote) return; syncNote = text; render(true); }
 export let user = null;
 function progSummary(){
@@ -207,6 +209,7 @@ export function startApp(b){
     if (t.dataset.fig) { ui.openFig(t); return; }
     if (t.tagName === 'IMG' && t.closest('.fig')) { ui.openFig(t.closest('.fig')); return; }
     if (t.dataset.goto) { const d = t.closest('details.toc-m'); if (d) d.open = false; }
+    if (t.dataset.relogin) { signInAgain(); return; }
     if (screens[r.view].click?.(t, r, e)) return;
     if (t.dataset.edit) { ui.edit = t.dataset.edit === 'cancel' ? null : { kind: t.dataset.edit, id: t.dataset.eid }; render(true); setTimeout(() => app.querySelector('.edit-f textarea')?.focus(), 0); return; }
     for (const h of clickers) if (h(t, r, e)) return;

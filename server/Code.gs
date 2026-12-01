@@ -103,7 +103,7 @@ function findUser_(code) {
   for (var r = 1; r < v.length; r++) {
     if (String(v[r][ci]).trim().toLowerCase() === code) {
       var name = String(v[r][ni]).trim();
-      if (!name || name.indexOf(SAMPLE) === 0) return null;             // the sample row is never a way in
+      if (name.indexOf(SAMPLE) === 0) return null;                      // the sample row is never a way in
       if (String(v[r][ai]).trim() === 'לא') return null;
       return { row: r + 1, name: name, code: code, admin: String(v[r][mi]).trim() === 'כן' };
     }
@@ -113,6 +113,9 @@ function findUser_(code) {
 // A wrong code is written to the log, at most once a minute, so that guessing shows up in the admin screen.
 function failed_(req) {
   try {
+    var code = String(req.code || '').trim().toLowerCase(), known = sheet_(USERS, UHEAD).getDataRange().getValues();
+    var ci = known[0].indexOf('קוד כניסה');
+    for (var r = 1; r < known.length; r++) if (String(known[r][ci]).trim().toLowerCase() === code && code) return;   // a blocked learner still studying is not a guess
     var c = CacheService.getScriptCache(), n = Number(c.get('bad') || 0) + 1;
     c.put('bad', String(n), 600);
     if (!c.get('badlog')) { c.put('badlog', '1', 60); log_('—', 'קוד כניסה שגוי (' + n + ' ב-10 הדקות האחרונות)', req.device); }
@@ -143,7 +146,7 @@ function chapters_(name, ch) {
   var r = names.indexOf(name); r = r < 0 ? s.getLastRow() + 1 : r + 2;
   var row = s.getRange(r, 1, 1, head.length).getValues()[0]; row[0] = text_(name, 80);
   keys.forEach(function (k) { var a = ch[k]; row[head.indexOf('פרק ' + k)] = text_(num_(a[0]) + '/' + num_(a[2]) + (a[3] ? ' ✓' : ''), 20); });
-  for (var i = 1; i < row.length; i++) if (typeof row[i] === 'string' && row[i] !== '' && row[i].charAt(0) !== "'") row[i] = text_(row[i], 20);   // cells read back come without the apostrophe
+  for (var i = 1; i < row.length; i++) if (typeof row[i] === 'string' && row[i] !== '' && row[i].charAt(0) !== "'") row[i] = text_(row[i], 50000);   // cells read back come without the apostrophe
   s.getRange(r, 1, 1, head.length).setValues([row]);
 }
 
@@ -288,4 +291,50 @@ function adminEdit_(e, who) {
   var s = sheet_(EDITS, EHEAD);
   s.appendRow([new Date(), text_(e.cid, 40), e.kind, text_(e.id, 80), e.field, text_(e.orig, 45000), text_(e.text, 45000), text_(who, 80)]);
   return { ok: true };
+}
+
+// ---------- בדיקה עצמית ----------
+// מריצים פעם אחת מהעורך של Apps Script, אחרי שמירת הקוד ולפני הפריסה: בוחרים למעלה את הפונקציה selfTest ולוחצים "הפעלה".
+// היא בודקת על הגיליון האמיתי את ההנחות שהקוד נשען עליהן, בלי לגעת בנתוני הלומדות, ומדפיסה שורה לכל בדיקה ושורת סיכום.
+function selfTest() {
+  var ss = SpreadsheetApp.getActive(), lines = [], bad = 0;
+  function check(name, ok, got) { if (!ok) bad++; lines.push((ok ? 'תקין   ' : 'נכשל   ') + name + (ok || got === undefined ? '' : ' | התקבל: ' + got)); }
+  var tmpName = 'בדיקה-זמנית-' + new Date().getTime(), tmp = ss.insertSheet(tmpName);
+  try {
+    tmp.getRange(1, 1, 1, 3).setValues([[text_('=1+1'), text_('5/20'), text_('tcm-abcd2345')]]);
+    tmp.appendRow([text_('=2+2'), text_('0012'), num_('7')]);
+    var v = tmp.getRange(1, 1, 2, 3).getValues(), f = tmp.getRange(1, 1, 2, 3).getFormulas();
+    check('טקסט שמתחיל ב-= נשמר כטקסט ולא כנוסחה (כתיבה לטווח)', v[0][0] === '=1+1' && f[0][0] === '', JSON.stringify([v[0][0], f[0][0]]));
+    check('טקסט שמתחיל ב-= נשמר כטקסט ולא כנוסחה (הוספת שורה)', v[1][0] === '=2+2' && f[1][0] === '', JSON.stringify([v[1][0], f[1][0]]));
+    check('טקסט שנראה כמו תאריך או מספר נשאר טקסט', v[0][1] === '5/20' && v[1][1] === '0012', JSON.stringify([v[0][1], v[1][1]]));
+    check('קוד כניסה נקרא בחזרה בדיוק כמו שנכתב', v[0][2] === 'tcm-abcd2345', v[0][2]);
+    check('מספר נשמר כמספר', v[1][2] === 7, v[1][2]);
+  } catch (e) { check('כתיבה וקריאה בגיליון זמני', false, String(e)); }
+  try { ss.deleteSheet(tmp); } catch (e2) { lines.push('הערה: לא הצלחתי למחוק את הגיליון הזמני "' + tmpName + '". אפשר למחוק אותו ביד.'); }
+  var code = 'selftest-' + new Date().getTime(), sample = { learned: { '1': true }, ans: { '1': { q: 'k', z: '' } }, t: 5 };
+  try {
+    saveData_(code, sample);
+    check('התקדמות שנשמרה נקראת בחזרה זהה', JSON.stringify(loadData_(code)) === JSON.stringify(sample), JSON.stringify(loadData_(code)));
+    var d = sheet_(DATA, ['קוד', 'עודכן', 'נתונים']), dv = d.getDataRange().getValues();
+    for (var r = dv.length - 1; r >= 1; r--) if (String(dv[r][0]) === code) d.deleteRow(r + 1);
+  } catch (e3) { check('שמירה וקריאה של התקדמות', false, String(e3)); }
+  var me = me_();
+  check('בעלת הגיליון מזוהה (נדרש לעדכוני תוכן)', me !== '', 'לא התקבלה כתובת');
+  try {
+    var folder = updFolder_();
+    if (!folder) lines.push('הערה: לא נמצאה תיקייה "' + UPD_FOLDER + '" בבעלותך. אם עוד לא פרסמת עדכון תוכן, זה תקין.');
+    else {
+      check('תיקיית העדכונים נמצאה והיא בבעלותך', true);
+      CacheService.getScriptCache().remove('vsync');
+      var lv = latest_();
+      if (!lv) lines.push('הערה: אין עדיין גרסת תוכן רשומה.');
+      else {
+        var notMine = 0; lv.files.forEach(function (id) { try { if (!mine_(DriveApp.getFileById(id))) notMine++; } catch (e4) { notMine++; } });
+        check('כל ' + lv.files.length + ' הקבצים של גרסה ' + lv.version + ' בבעלותך (אחרת הלומדות לא יוכלו להוריד עדכון)', notMine === 0, notMine + ' קבצים לא בבעלותך');
+      }
+    }
+  } catch (e5) { check('תיקיית העדכונים', false, String(e5)); }
+  lines.push(bad ? 'סיכום: ' + bad + ' בדיקות נכשלו. לא לפרוס. להעתיק את השורות האלה ולשלוח.' : 'סיכום: הכל תקין. אפשר לפרוס.');
+  Logger.log(lines.join('\n'));
+  return lines.join('\n');
 }

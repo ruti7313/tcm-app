@@ -18,6 +18,7 @@ export function loadServer(codePath, { owner = 'ruthy@example.com', folders = []
     getLastRow() { return this.rows.length; }
     getLastColumn() { return this.rows.reduce((m, r) => Math.max(m, r.length), 0); }
     appendRow(row) { env.writes++; this.rows.push(row.map(v => store(this, v))); return this; }
+    deleteRow(n) { this.rows.splice(n - 1, 1); return this; }
     setFrozenRows() { return this; } setRightToLeft() { return this; } hideSheet() { this.hidden = true; return this; }
     getDataRange() { return this.getRange(1, 1, Math.max(1, this.getLastRow()), Math.max(1, this.getLastColumn())); }
     getRange(r, c, nr = 1, nc = 1) {
@@ -32,6 +33,7 @@ export function loadServer(codePath, { owner = 'ruthy@example.com', folders = []
         },
         setValue(v) { return range.setValues(Array.from({ length: nr }, () => Array(nc).fill(v))); },
         setFontWeight: () => range,
+        getFormulas: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => ((sheet.rows[r - 1 + i] || [])[c - 1 + j] === '#FORMULA!' ? '=…' : ''))),
       };
       return range;
     }
@@ -40,6 +42,7 @@ export function loadServer(codePath, { owner = 'ruthy@example.com', folders = []
     getSheetByName: n => env.sheets.get(n) || null,
     insertSheet: n => { const s = new Sheet(n); env.sheets.set(n, s); return s; },
     getOwner: () => user(owner), getId: () => 'sheet-id',
+    deleteSheet: s => { env.sheets.delete(s.name); },
   };
   const iter = list => { let i = 0; return { hasNext: () => i < list.length, next: () => list[i++] }; };
   const file = f => ({ getName: () => f.name, getOwner: () => user(f.owner), getBlob: () => ({ getDataAsString: () => f.content, getBytes: () => [...Buffer.from(f.content)] }) });
@@ -47,6 +50,7 @@ export function loadServer(codePath, { owner = 'ruthy@example.com', folders = []
   const allFiles = () => env.folders.flatMap(f => f.files);
   const sandbox = {
     SpreadsheetApp: { getActive: () => ss },
+    Logger: { log: text => { env.logged = text; } },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: text => ({ text, setMimeType() { return this; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     CacheService: { getScriptCache: () => ({ get: k => (env.cache.has(k) ? env.cache.get(k) : null), put: (k, v) => env.cache.set(k, v), remove: k => env.cache.delete(k) }) },

@@ -18,7 +18,7 @@ export function navbar(c, cur){
   <nav class="seg" aria-label="מצב לימוד"><a href="#summary-${c.num}" ${cur==='summary'?'aria-current="page"':''}>תקציר</a><a href="#quiz-${c.num}" ${cur==='quiz'?'aria-current="page"':''}>שאלות</a></nav>${pline(c)}</header>${syncNotice()}`;
 }
 /* a message that must be seen on every screen */
-export function syncNotice(){ return syncNote ? `<div class="notice"><p class="banner" role="status">${esc(syncNote)}</p></div>` : ''; }
+export function syncNotice(){ return syncNote ? `<div class="notice"><p class="banner" role="status">${esc(syncNote)} <button class="btn tint" data-relogin="1">יש לי קוד חדש</button></p></div>` : ''; }
 export function pline(c){
   const s = score(c.num);
   return s.total ? `<div class="pline" role="img" aria-label="ידעתי ${s.k}, לא ידעתי ${s.u}, מתוך ${s.total} שאלות בפרק"><i class="k" style="width:${100 * s.k / s.total}%"></i><i class="u" style="width:${100 * s.u / s.total}%"></i></div>` : '';

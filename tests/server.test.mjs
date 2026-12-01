@@ -117,6 +117,25 @@ test('content updates are read only from a folder and files that belong to the s
   assert.equal(s.post({ action: 'chunk', code: 'wrong', i: 0 }).error, 'bad-code');
 });
 
+test('the self-test she runs before deploying passes, and leaves the sheet as it was', () => {
+  const s = server();
+  const sheets = [...s.env.sheets.keys()].join(), data = JSON.stringify(s.sheet(DATA).rows);
+  const report = s.sandbox.selfTest();
+  assert.match(report, /סיכום: הכל תקין/, report);
+  assert.equal([...s.env.sheets.keys()].join(), sheets, 'the scratch sheet is removed');
+  assert.equal(JSON.stringify(s.sheet(DATA).rows), data, 'no test row is left in the data sheet');
+  const noOwner = server({ owner: '' });
+  assert.match(noOwner.sandbox.selfTest(), /נכשל\s+בעלת הגיליון/);
+});
+
+test('a blocked learner who keeps studying is not logged as a wrong code', () => {
+  const s = server();
+  s.post({ action: 'save', code: 'tcm-blocked99', progress: {}, summary: {} });
+  assert.ok(!s.table(LOG).some(r => /קוד כניסה שגוי/.test(r['פעולה'])));
+  s.post({ action: 'save', code: 'no-such-code', progress: {}, summary: {} });
+  assert.ok(s.table(LOG).some(r => /קוד כניסה שגוי/.test(r['פעולה'])));
+});
+
 test('bad requests are refused without touching the sheet', () => {
   const s = server(), before = s.env.writes;
   assert.equal(s.post('not json').error, 'bad-request');
