@@ -469,7 +469,7 @@ details.ulist:not([open])::before,details.ulist:not([open])::after{content:none}
 
 /* ---------- messages and forms ---------- */
 .banner{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-8) var(--s-12);margin:var(--s-16) 0 0;padding:var(--s-14);border-radius:var(--r-26);background:var(--milk-solid);color:var(--label);box-shadow:var(--milk-shadow);font-size:var(--fs-14);line-height:1.4}
-.banner-tx{flex:1 1 120px;min-width:0;overflow-wrap:anywhere}
+.banner-tx{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
 .banner-st{flex:1 1 100%;margin:0}
 .banner-tx b{display:block;font-weight:var(--fw-600);font-size:var(--fs-15)}
 .banner-tx span{color:var(--label-2)}
@@ -525,16 +525,22 @@ details.ulist:not([open])::before,details.ulist:not([open])::after{content:none}
 @media (prefers-reduced-transparency:reduce){
   .glass,.btn.ghost,.rbtn.glass,.sel select,.bar-in::before{background:var(--glass-solid)}
   .glass.milk,.btn.milk{background:var(--milk-solid)}
-  .glass.ink,.btn.fill,.rbtn.ink{background:var(--ink-solid)}
+  .glass.ink,.btn.fill,.rbtn.ink,.dock .glass:not(.milk),.dock .btn.ghost{background:var(--ink-solid)}
   .glass::after{content:none}
   .scrolled .bar-in::before,.dock .glass,.dock .btn.milk,.dock .btn.ghost,.lb{-webkit-backdrop-filter:none;backdrop-filter:none}
   .lb{background:var(--scrim-solid)}
   .seg{background:var(--ink-solid)}
 }
+@media (prefers-reduced-transparency:reduce) and (max-height:520px){
+  .dock-note{background:var(--ink-solid)}
+}
+@media (prefers-contrast:more) and (max-height:520px){
+  .dock-note{background:var(--ink-solid)}
+}
 @media (prefers-contrast:more){
   .glass,.btn.ghost,.rbtn.glass,.sel select,.bar-in::before{background:var(--glass-solid)}
   .glass.milk,.btn.milk{background:var(--milk-solid)}
-  .glass.ink,.btn.fill,.rbtn.ink{background:var(--ink-solid)}
+  .glass.ink,.btn.fill,.rbtn.ink,.dock .glass:not(.milk),.dock .btn.ghost{background:var(--ink-solid)}
   .glass::after{content:none}
   .scrolled .bar-in::before,.dock .glass,.dock .btn.milk,.dock .btn.ghost,.lb{-webkit-backdrop-filter:none;backdrop-filter:none}
   .lb{background:var(--scrim-solid)}
