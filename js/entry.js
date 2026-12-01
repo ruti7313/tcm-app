@@ -1,7 +1,7 @@
-/* The two screens shown before the app starts: loading the content file, and signing in. */
+/* The screens shown before the app starts: the first download of the content, loading the content file, and signing in. */
 import { api, USER_KEY, mergeProgress, readLocalProgress, writeLocalProgress } from './sync.js';
 import { installPack } from './pack.js';
-import { topBar, button, field, message, watchHead } from './ui.js';
+import { topBar, button, fileBtn, field, message, watchHead } from './ui.js';
 
 const APP_NAME = 'לימוד רפואה סינית';
 /* title and intro sit on the backdrop; body is the page's card. The card carries data-head, so the bar with the
@@ -41,10 +41,16 @@ async function signIn(e){
   } catch (x) { fail('אין חיבור לאינטרנט. הכניסה הראשונה צריכה אינטרנט.'); }
 }
 
-/* ---------- first load of the content file ---------- */
+/* ---------- first load of the content ---------- */
+/* the content comes down by itself the first time the app opens on the site. Returns the line that shows the progress */
+export function firstDownload(){
+  showEntryPage('ברוכה הבאה', 'התוכן יורד למכשיר בפעם הראשונה. אחרי זה הכל נשמר במכשיר ועובד גם בלי אינטרנט.',
+    `<section class="card set" data-head><p class="status" id="firstStatus" aria-live="polite">מורידה את התוכן…</p></section>`);
+  return document.getElementById('firstStatus');
+}
 export function welcome(err){
   showEntryPage('ברוכה הבאה', 'כדי להתחיל צריך לטעון פעם אחת את קובץ התוכן (קובץ שמסתיים ב-<span dir="ltr">.tcm</span>) שקיבלת. אחרי זה הכל נשמר במכשיר ועובד גם בלי אינטרנט.',
-    `<section class="card set" data-head><label class="btn fill wide file"><span>בחירת קובץ התוכן</span><input type="file" id="firstFile"></label><div class="status set-note" id="firstStatus" aria-live="polite">${err ? errorNote(err) : ''}</div></section>`);
+    `<section class="card set" data-head>${fileBtn('בחירת קובץ התוכן', { id: 'firstFile', wide: true })}<div class="status set-note" id="firstStatus" aria-live="polite">${err ? errorNote(err) : ''}</div></section>`);
   document.getElementById('firstFile').addEventListener('change', loadFirstContent);
 }
 async function loadFirstContent(e){

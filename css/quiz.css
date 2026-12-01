@@ -11,21 +11,9 @@ html[data-view="quiz"]{scroll-padding:var(--barh) 0 var(--s-112)}
 .qz-reset .ask{flex:1;margin-top:0}
 .qz-hint{text-align:center}
 
-/* practice: no bar. The strip of the set, the way out and the name of the chapter stand at the top,
-   and the page keeps room at the bottom for the floating buttons */
+/* practice: no bar, and the page keeps room at the bottom for the floating buttons */
 .qz.run{padding-top:calc(var(--s-12) + env(safe-area-inset-top));padding-bottom:calc(var(--s-112) + var(--s-20))}
-.qz-top{display:grid;grid-template-columns:var(--tap) minmax(0,1fr) var(--tap);align-items:center;gap:var(--s-8)}
-.qz-top .strip{grid-column:1/-1}
-.qz-name{text-align:center}
-.qz-name h1{font-size:var(--fs-16);font-weight:var(--fw-600);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.qz-name p{margin:0;font-size:var(--fs-13);color:var(--on-bg-2)}
 .qz.run .flip,.qz.run>.card,.qz.run .result{margin-top:var(--s-16)}
-
-/* The card fills what the window leaves between the top and the bottom buttons, and a long question or answer
-   scrolls inside it. What is taken off the window's height: the top (s-112), the row under the card (s-64)
-   and the bottom buttons with their count line (s-112). */
-.qz.fit .flip-f,.qz.fit .flip-b{min-height:0;height:clamp(calc(var(--s-112) * 2),calc(100dvh - var(--s-112) - var(--s-64) - var(--s-112) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),496px);overflow-y:auto;overscroll-behavior:contain}
-.qz.tap .flip-in{cursor:pointer}
 
 /* inside a card face: the tags at the start of the top row, the face's buttons at its end */
 .qz-tags,.qz-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-6)}

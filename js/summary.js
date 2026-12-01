@@ -10,14 +10,6 @@ function keyPointsHtml(u){
   return has(u.key_points_he) ? `<h3>נקודות מפתח</h3>${pointList(u.key_points_he)}` : '';
 }
 
-/* The small grey line at the end of a unit: the page in the book, and for the admin also the unit id.
-   Both read left to right inside the Hebrew line (a range of pages is "44–45"), so each sits in a
-   left-to-right isolate: the characters U+2066 and U+2069. */
-const ltr = text => `\u2066${text}\u2069`;
-function unitRef(u){
-  return isAdmin() ? `${ltr(u.pages)} · ${ltr(u.id)}` : ltr(u.pages);
-}
-
 function unitHtml(u, i, total, num){
   let body = u.summary_he ? prose(u.summary_he) : '';
   if (u.point) body += pointBox(u.point);
@@ -27,7 +19,7 @@ function unitHtml(u, i, total, num){
   if (u.clinical_he) body += clinicBox(u.clinical_he);
   if (u.quote) body += quoteBox(u.quote);
   if (has(u.terms)) body += wordTags(u.terms);
-  return unitCard({ i, total, title: u.title_he, body, page: unitRef(u), edit: editBtn('u', u.id), form: editForm('u', u.id, u, num) });
+  return unitCard({ i, total, title: u.title_he, body, page: u.pages, ref: isAdmin() ? u.id : '', edit: editBtn('u', u.id), form: editForm('u', u.id, u, num) });
 }
 
 /* ---------- the unit being read: marked in the list of units ---------- */

@@ -1,7 +1,7 @@
 /* Questions screen. It opens on a short page (filter, set, "start"), then practice runs on a card that turns:
    show the answer, mark "knew it" or "did not know". */
 import { A, ui, app, qa, ensure, score, save, render, chById, registerScreen, clearChapter } from './core.js';
-import { esc, nf, navbar, syncNotice, waitView, chapterHead, editBtn, editForm, figsHtml, md, doneBox, button, roundBtn, tag, strip,
+import { esc, nf, navbar, syncNotice, waitView, chapterHead, practiceBar, editBtn, editForm, figsHtml, md, doneBox, button, roundBtn, tag, strip,
   flipCard, turnCard, flipHint, extraBox, choiceList, replyBox, markBtns, stepRow, dock, setResult, selectMenu, confirmBox } from './ui.js';
 
 const FILTERS = [['all', 'כל השאלות'], ['open', 'שלא סימנתי'], ['u', 'שלא ידעתי'], ['k', 'שידעתי']];
@@ -124,9 +124,8 @@ function quizPlace({ s, cur }){
 /* one segment per question of the set (a press jumps to it), the way out, the chapter and the set */
 function quizTop(v){
   const { c, s, cur, marks } = v;
-  return `<header class="qz-top">${strip(cur.map(i => marks[i] || ''), s.pos, { jump: true })}
-  ${roundBtn('x', 'יציאה מהתרגול', { kind: 'orb', attrs: { 'data-sess': 'close' } })}
-  <div class="qz-name"><h1>${esc(c.he)}</h1><p class="num">${quizPlace(v)}</p></div></header>`;
+  return practiceBar({ top: strip(cur.map(i => marks[i] || ''), s.pos, { jump: true }),
+    start: roundBtn('x', 'יציאה מהתרגול', { kind: 'orb', attrs: { 'data-sess': 'close' } }), title: c.he, sub: quizPlace(v) });
 }
 
 /* ---------- practice: the question card ---------- */
@@ -149,13 +148,13 @@ function quizMore(q){
   return q.m || figs ? extraBox(md(q.m) + figs) : '';
 }
 
-/* an open question: the question on the front, the answer on the back */
+/* an open question: the question on the front, the answer on the back. A press anywhere on the card turns it */
 function quizOpenCard({ s, cur }, st){
   const { i, q, done } = st;
   const turnBack = roundBtn('flip', 'חזרה לשאלה', { kind: '', attrs: { 'data-reveal': i } });
   const front = `${quizFaceTop('שאלה', st)}<p class="flip-q">${esc(q.q)}</p>${q.figs ? figsHtml(q.figs) : ''}${flipHint()}`;
   const back = `${quizFaceTop('תשובה', st, turnBack)}<p class="flip-r">${esc(q.q)}</p><div class="prose">${md(q.a)}</div>${quizMore(q)}`;
-  return flipCard({ front, back, on: done, label: `שאלה ${s.pos + 1} מתוך ${cur.length}` });
+  return flipCard({ front, back, on: done, fit: true, tap: true, label: `שאלה ${s.pos + 1} מתוך ${cur.length}` });
 }
 
 /* a choice marks the question by itself, so these two only correct the mark */
@@ -181,7 +180,7 @@ function quizChoiceCard({ s, cur }, st){
   const { i, q, pick, done } = st;
   const front = `${quizFaceTop('בחירה מרובה', st)}<p class="flip-q sm">${esc(q.q)}</p>${q.figs ? figsHtml(q.figs) : ''}
   ${choiceList({ i, options: q.o, correct: q.c, pick, done })}${done ? quizChoiceAfter(st) : ''}`;
-  return flipCard({ front, back: '', label: `שאלה ${s.pos + 1} מתוך ${cur.length}` });
+  return flipCard({ front, fit: true, label: `שאלה ${s.pos + 1} מתוך ${cur.length}` });
 }
 
 /* the admin's wording form takes the place of the card, and the bottom buttons step aside for the keyboard */
@@ -203,7 +202,7 @@ function quizQuestionDock({ s, cur, marks }, st){
 function quizQuestion(v, st){
   const { s, cur } = v;
   if (ui.edit) return quizEditCard(v, st);
-  return (st.mcq ? quizChoiceCard(v, st) : quizOpenCard(v, st)) + stepRow({ pos: s.pos, total: cur.length }) + quizQuestionDock(v, st);
+  return (st.mcq ? quizChoiceCard(v, st) : quizOpenCard(v, st)) + stepRow({ pos: s.pos, total: cur.length, toEnd: true }) + quizQuestionDock(v, st);
 }
 
 /* ---------- practice: the end of a set ---------- */
@@ -230,9 +229,7 @@ function quizEnd({ c, s, cur, marks }){
 function quizPractice(v){
   const { s, cur } = v;
   if (s.pos >= cur.length) return `<main id="main" class="wrap qz run" tabindex="-1">${quizTop(v)}${quizEnd(v)}</main>`;
-  const st = quizQuestionState(v);
-  const mode = ui.edit ? '' : st.mcq ? ' fit' : ' fit tap';         // fit: the card fills the window; tap: a press on it turns it
-  return `<main id="main" class="wrap qz run${mode}" tabindex="-1">${quizTop(v)}${quizQuestion(v, st)}</main>`;
+  return `<main id="main" class="wrap qz run" tabindex="-1">${quizTop(v)}${quizQuestion(v, quizQuestionState(v))}</main>`;
 }
 
 function quiz(c){
@@ -358,15 +355,13 @@ function quizClick(t, r){
   return true;
 }
 
-/* A press anywhere on the card of an open question turns it, like the button. The router hands over presses on
-   buttons and links only, so the card listens by itself. A press on a control inside the card, on the longer
-   explanation, or one that ends a text selection, is not a turn. */
+/* A press anywhere on the card of an open question turns it, like the button. A press on the longer explanation,
+   on a form control, or one that ends a text selection, is not a turn. (Buttons and links go to quizClick.) */
 function quizCardTap(e){
-  if (!e.target.closest?.('.qz.tap .flip') || e.target.closest('button,a,details,input,textarea,select,label')) return;
+  if (!e.target.closest?.('.flip.tap') || e.target.closest('details,input,textarea,select,label')) return;
   if (String(window.getSelection())) return;
   app.querySelector('[data-reveal]')?.click();
 }
-app.addEventListener('click', quizCardTap);
 
 /* ---------- keyboard and the two menus ---------- */
 
@@ -419,4 +414,4 @@ function quizLeave(){
   }
 }
 
-registerScreen('quiz', { view: r => quiz(r.c), click: quizClick, key: quizKey, change: quizChange, route: quizLeave });
+registerScreen('quiz', { view: r => quiz(r.c), click: quizClick, press: quizCardTap, key: quizKey, change: quizChange, route: quizLeave });

@@ -23,8 +23,6 @@
     radial-gradient(60% 28% at 104% -4%,rgba(112,88,160,.6),transparent 72%),
     radial-gradient(50% 22% at 96% 58%,rgba(128,128,168,.3),transparent 72%),
     linear-gradient(166deg,#6c6c92 0%,#72507a 20%,#704858 50%,#845660 76%,#9c5a5c 100%);
-  --bar-solid:#6c5a84;
-  --bar:rgba(60,34,52,.72);            /* only the old questions bar reads this; it goes when that screen is rebuilt */
   --on-bg:#fff;
   --on-bg-2:rgba(255,255,255,.96);
   --on-bg-line:rgba(255,255,255,.62);
@@ -44,7 +42,6 @@
 
   /* accent: links, notes, "continue from here" */
   --tint:#56407f;
-  --on-tint:#fff;
   --tint-soft:#f1e6ec;
   --tint-line:rgba(112,88,160,.5);
   --orb:linear-gradient(135deg,#7058a0 10%,#e06050 95%);
@@ -99,13 +96,10 @@
   --shadow-orb:inset 0 -6px 10px -6px rgba(255,255,255,.4),0 8px 16px -8px rgba(32,8,16,.7);
   --shadow-knob:0 2px 6px rgba(32,8,16,.6),inset 0 0 0 1px rgba(255,255,255,.9);
   --shadow-well:inset 0 1px 2px rgba(32,8,16,.4);
-  --shadow-next:0 0 0 2px #fff,0 14px 30px -14px rgba(32,8,16,.62);
   --ring-line:inset 0 0 0 1.5px rgba(24,24,24,.1);
   --knob:radial-gradient(circle at 35% 30%,#fff,#eadfe4 70%);
 
-  /* ---------- text sizes (13 is the smallest for new work; 11 and 12 stay only until the old screens are rebuilt) ---------- */
-  --fs-11:.6875rem;
-  --fs-12:.75rem;
+  /* ---------- text sizes (13 is the smallest) ---------- */
   --fs-13:.8125rem;
   --fs-14:.875rem;
   --fs-15:.9375rem;
@@ -126,7 +120,6 @@
   --fs-48:3rem;
   --fs-84:5.25rem;
   --fs-92:5.75rem;
-  --fs-title:clamp(1.875rem,1.4rem + 2vw,2.5rem);
 
   /* weights: thin for the large numerals and titles, 600 for emphasis */
   --fw-200:200;
@@ -134,8 +127,6 @@
   --fw-400:400;
   --fw-500:500;
   --fw-600:600;
-  --fw-700:700;
-  --fw-800:800;
 
   /* spacing */
   --s-1:1px;
@@ -199,6 +190,9 @@
   --ic-sm:15px;
   --col:760px;
   --col-wide:1180px;
+  --col-narrow:560px;
+  --side:280px;
+  --h-card:496px;
 
   /* motion */
   --ease-out:cubic-bezier(0.23,1,0.32,1);

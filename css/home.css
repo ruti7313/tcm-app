@@ -2,12 +2,3 @@
 
 /* the parts of the book stand a little apart from the progress meters above them */
 .home-parts{margin-top:var(--s-20)}
-/* the line under the update message takes room only while it says something (the install's progress, or why it failed) */
-.home-upd .status:empty{min-height:0}
-.home-upd .status:not(:empty){margin-top:var(--s-8)}
-/* the cards behind "continue from here" are turned, so their corner rises more the wider the card is:
-   the update message keeps clear of it */
-.home-upd{margin-bottom:var(--s-36)}
-@media (min-width:700px){
-  .home-upd{margin-bottom:var(--s-72)}
-}

@@ -1,8 +1,5 @@
 /* Settings, welcome and sign-in screens: layout only. */
-/* a file button: the hidden file input stays inside the pill, and the pill shows the focus ring for it */
-.file{overflow:hidden}
-.file:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 /* the line under a section's buttons, where progress and the outcome of an action show */
 .set-note{margin-top:var(--s-12)}
 /* the pages before the app starts: one narrow column in the middle of the screen */
-.welcome{max-width:560px;min-height:100dvh;display:flex;flex-direction:column;justify-content:center}
+.welcome{max-width:var(--col-narrow);min-height:100dvh;display:flex;flex-direction:column;justify-content:center}

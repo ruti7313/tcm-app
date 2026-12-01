@@ -76,11 +76,12 @@ test('every glass kind has an opaque stand-in for "reduce transparency" and "mor
     }
   }
 });
-test('in css/components.css only the floating components blur what is behind them', () => {
+test('only the floating components blur what is behind them, in every css file', () => {
   const FLOATING = /^(\.scrolled \.bar-in::before|\.dock \.[\w.:()-]+|\.lb)$/;
   const wrong = [];
-  for (const m of noComments(read('css', 'components.css')).matchAll(/([^{}]+)\{([^{}]*)\}/g))
-    if (/backdrop-filter:(?!none)/.test(m[2])) for (const sel of m[1].split(',')) if (!FLOATING.test(sel.trim())) wrong.push(sel.trim());
+  for (const f of cssFiles.filter(f => f !== 'tokens.css'))
+    for (const m of noComments(read('css', f)).matchAll(/([^{}]+)\{([^{}]*)\}/g))
+      if (/backdrop-filter:(?!none)/.test(m[2])) for (const sel of m[1].split(',')) if (!FLOATING.test(sel.trim())) wrong.push(`${sel.trim()} in css/${f}`);
   assert.deepEqual(wrong, []);
 });
 

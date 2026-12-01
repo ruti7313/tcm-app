@@ -2,7 +2,7 @@
 import { Store } from './store.js';
 import { HAS_SERVER, getUser } from './sync.js';
 import { installPack, vnum } from './pack.js';
-import { welcome, loginScreen } from './entry.js';
+import { welcome, loginScreen, firstDownload } from './entry.js';
 import { startApp } from './core.js';
 import './home.js';
 import './summary.js';
@@ -16,7 +16,7 @@ import './admin.js';
   catch (e) { welcome('הדפדפן לא מאפשר שמירה במכשיר. אם זה מצב גלישה בסתר, כדאי לפתוח חלון רגיל. במחשב עדיף כרום או אדג׳.'); return; }
   const hosted = /^https?:$/.test(location.protocol);
   if (!idx && hosted) {
-    try { const r = await fetch('content.tcm', { cache: 'no-store' }); if (r.ok) { document.getElementById('app').innerHTML = '<main class="wrap welcome"><p class="card set status" aria-live="polite" id="st">מורידה את התוכן בפעם הראשונה…</p></main>'; await installPack(await r.blob(), document.getElementById('st')); idx = await Store.index(); } } catch (e) {}
+    try { const r = await fetch('content.tcm', { cache: 'no-store' }); if (r.ok) { await installPack(await r.blob(), firstDownload()); idx = await Store.index(); } } catch (e) {}
   }
   if (!idx) { welcome(); return; }
   if (HAS_SERVER && !getUser()) { loginScreen(); return; }

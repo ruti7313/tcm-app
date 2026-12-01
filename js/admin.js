@@ -79,7 +79,7 @@ function learnersSection(users){
   const list = parts.length
     ? `<ul class="adm-cards" aria-labelledby="a1">${parts.map(learnerCard).join('')}</ul>
     <div class="card adm-table"><div class="tbl"><table aria-labelledby="a1"><thead><tr><th scope="col">לומדת וקוד</th>${FACTS.map(f => `<th scope="col">${f}</th>`).join('')}<th scope="col"><span class="vh">חסימה, הפעלה וקוד חדש</span></th></tr></thead><tbody>${parts.map(learnerRow).join('')}</tbody></table></div></div>`
-    : message({ text: 'עוד אין לומדות.', ic: 'alert' });
+    : message({ text: 'עוד אין לומדות.', kind: 'info' });
   return `<section class="set" aria-labelledby="a1"><div class="adm-h"><h2 id="a1" class="num">הלומדות (${nf.format(parts.length)})</h2>${reloadBtn('רענון', 'ghost')}</div>
     ${list}
   </section>`;
@@ -123,8 +123,8 @@ function logSection(D){
 }
 
 function adminView(){
-  if (!isAdmin()) return page(message({ text: 'המסך הזה פתוח רק למנהלת.', ic: 'alert' }));
-  if (!adminData) { loadAdmin(); return page(message({ text: 'טוענת את הנתונים מהגיליון…', ic: 'redo' })); }
+  if (!isAdmin()) return page(message({ text: 'המסך הזה פתוח רק למנהלת.', kind: 'info' }));
+  if (!adminData) { loadAdmin(); return page(message({ text: 'טוענת את הנתונים מהגיליון…', kind: 'wait' })); }
   if (adminData.error) {
     const why = adminData.error === 'net' ? 'אין חיבור לאינטרנט. מסך הניהול צריך אינטרנט.' : 'לא הצלחתי לטעון את הנתונים.';
     return page(message({ kind: 'err', text: why, action: reloadBtn('לנסות שוב', 'tint') }));

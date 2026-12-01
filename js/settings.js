@@ -3,7 +3,7 @@ import { B, state, user, LS, norm, setState, save, render, totals, pushNow, inst
 import { USER_KEY } from './sync.js';
 import { Store } from './store.js';
 import { installPack, downloadLatest } from './pack.js';
-import { esc, nf, tag, button, topBar, backBtn, message, confirmBox, syncNotice } from './ui.js';
+import { esc, nf, tag, button, fileBtn, topBar, backBtn, message, confirmBox, syncNotice } from './ui.js';
 
 const DIRTY_KEY = 'tcm-dirty';           // core sets it on every change and removes it only after the server confirmed a save
 const SEND_TIMEOUT = 20000;              // how long signing out waits for the server before asking the learner
@@ -11,14 +11,12 @@ const byId = id => document.getElementById(id);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /* ---------- the page ---------- */
-/* the title sits on the backdrop and carries data-head: the bar is loose buttons until the title scrolls under it.
-   With the "code stopped working" notice above the title the bar is whole from the start, so its white label
-   never passes over the light notice */
+/* the title sits on the backdrop and carries data-head: the bar is loose buttons until the title scrolls under it */
 function settingsView(){
-  const T = totals(), notice = syncNotice();
-  return `${topBar({ start: backBtn(), title: 'הגדרות' })}${notice}
+  const T = totals();
+  return `${topBar({ start: backBtn(), title: 'הגדרות' })}${syncNotice()}
   <main id="main" class="wrap" tabindex="-1">
-  <h1 class="large"${notice ? '' : ' data-head'}>הגדרות ועדכונים</h1>
+  <h1 class="large" data-head>הגדרות ועדכונים</h1>
   ${noticesHtml()}
   ${contentSection(T)}
   ${user ? accountSection() : ''}
@@ -35,10 +33,6 @@ function noticesHtml(){
     : '';
   return installed + waiting;
 }
-/* a pill that opens the device's file chooser: the shared button, as a label that holds the file input */
-function fileButton(label, id, kind){
-  return `<label class="btn ${kind} file"><span>${label}</span><input type="file" id="${id}"></label>`;
-}
 function contentSection(T){
   return `<section class="card set" aria-labelledby="sec-content"><h2 id="sec-content">גרסת התוכן</h2>
     <p>גרסה מתאריך <b>${esc(B.date || '')}</b> <span class="en num" dir="ltr">${esc(B.version || '')}</span></p>
@@ -46,7 +40,7 @@ function contentSection(T){
     ${B.notes ? `<p class="muted">${esc(B.notes)}</p>` : ''}
     <h3>עדכון תוכן</h3>
     <p>קיבלת קובץ עדכון (מסתיים ב-<span dir="ltr">.tcm</span>)? בוחרים אותו כאן. התוכן מתחלף, וכל הסימונים שלך (ידעתי / לא ידעתי, פרקים שלמדתי) נשארים.</p>
-    <div class="acts">${fileButton('בחירת קובץ עדכון', 'packFile', 'fill')}</div>
+    <div class="acts">${fileBtn('בחירת קובץ עדכון', { id: 'packFile' })}</div>
     <div class="status set-note" id="packStatus" aria-live="polite"></div>
   </section>`;
 }
@@ -64,7 +58,7 @@ function backupSection(T){
   return `<section class="card set" aria-labelledby="sec-backup"><h2 id="sec-backup">גיבוי ההתקדמות</h2>
     <p>${where}</p>
     <div class="acts">${tag(`${nf.format(T.learned)} פרקים שלמדתי`)}${tag(`${nf.format(T.qK)} שאלות שידעתי`, 'k')}${tag(`${nf.format(T.qU)} שלא ידעתי`, 'u')}</div>
-    <div class="acts">${button('שמירת קובץ גיבוי', { kind: 'tint', attrs: { 'data-set': 'backup' } })}${fileButton('שחזור מקובץ גיבוי', 'restoreFile', 'tint')}</div>
+    <div class="acts">${button('שמירת קובץ גיבוי', { kind: 'tint', attrs: { 'data-set': 'backup' } })}${fileBtn('שחזור מקובץ גיבוי', { id: 'restoreFile', kind: 'tint' })}</div>
     <div class="status set-note" id="restoreStatus" aria-live="polite"></div>
   </section>`;
 }

@@ -1,7 +1,7 @@
 /* Shared pieces of the interface. Every component is built here, once: screens call these and do not build their own.
    The class names these functions produce are listed at the top of css/components.css; together they are the contract.
    Most functions here only turn the values they get into markup. The few that read the app's state say so. */
-import { B, state, ui, app, loading, isAdmin, score, syncNote } from './core.js';
+import { B, ALL, state, ui, app, loading, isAdmin, score, syncNote } from './core.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export const nf = new Intl.NumberFormat('he-IL');
@@ -30,18 +30,24 @@ const ICONS = {
   pencil: '<path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4"/>',
   download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
   alert: '<path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/>',
+  info: '<path d="M12 11v6M12 7.5V7"/><circle cx="12" cy="12" r="9"/>',
+  clock: '<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/>',
   gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
 };
 export function icon(name){ return `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`; }
 
 /* ---------- buttons and tags ---------- */
-/* A pill button. kind: fill (primary) / tint (secondary) / milk / ghost / danger. orb: an icon in a gradient circle,
-   at the start, or at the end with trail. A link when href is given, otherwise a button. */
+/* A pill button. kind: fill (primary) / tint (secondary) / milk / ghost / soft (grey, inside a card) / danger.
+   orb: an icon in a gradient circle, at the start, or at the end with trail. A link when href is given, otherwise a button. */
 export function button(label, { kind = 'fill', href, orb, trail, ic, sm, big, wide, attrs } = {}){
   const cls = ['btn', kind, sm && 'sm', big && 'big', wide && 'wide', orb && (trail ? 'trail' : 'lead')].filter(Boolean).join(' ');
   const circle = orb ? `<span class="orb${big ? '' : ' sm'}">${icon(orb)}</span>` : '';
   const inner = `${trail ? '' : circle}${ic && !trail ? icon(ic) : ''}<span>${esc(label)}</span>${ic && trail ? icon(ic) : ''}${trail ? circle : ''}`;
   return href ? `<a class="${cls}" href="${esc(href)}"${attrsOf(attrs)}>${inner}</a>` : `<button class="${cls}"${attrsOf({ type: 'button', ...attrs })}>${inner}</button>`;
+}
+/* A pill that opens the device's file chooser: the button, as a label that holds the file input */
+export function fileBtn(label, { id, kind = 'fill', wide } = {}){
+  return `<label class="btn ${kind}${wide ? ' wide' : ''} file"><span>${esc(label)}</span><input type="file" id="${esc(id)}"></label>`;
 }
 /* A round button that holds only an icon, so it always gets a spoken label. kind: glass / ink / orb / plain / '' (white) */
 export function roundBtn(name, label, { kind = 'glass', href, cls = '', attrs } = {}){
@@ -53,7 +59,7 @@ export function tag(text, kind = ''){ return `<span class="tag${kind ? ' ' + kin
 /* "knew 92%" with a small ring. lv is the chapter's level from core: hi / mid / lo */
 export function scoreTag(pct, lv){
   const kind = { hi: 'k', mid: 'mid', lo: 'u' }[lv] || 'mid';
-  return `<span class="tag ${kind} num">${ring(pct, 100, 14, '')}ידעתי ${pf.format(pct / 100)}</span>`;
+  return `<span class="tag ${kind} num">${ring(pct, 100, 14, '', { thick: true })}ידעתי ${pf.format(pct / 100)}</span>`;
 }
 
 /* ---------- the floating bar, the view switch ---------- */
@@ -78,18 +84,31 @@ export function navbar(c, cur){
 }
 
 /* ---------- the stacked card ---------- */
-/* n: the large numeral. behind: the numerals on the two cards behind it. level: 1 on a chapter page, 2 on the home page.
-   The card carries data-head: while it is on the screen the bar stays loose (see afterRender). */
-export function stackCard({ n = '', behind = [], eyebrow = '', title, en = '', body = '', level = 2, id = 'stack-h' }){
+/* n: the large numeral. spoken: what a screen reader says in its place ("chapter 3"), read before the title.
+   behind: the numerals on the two cards behind it. level: 1 on a chapter page, 2 on the home page.
+   The card carries data-head: while it is on the screen the bar stays loose (see watchHead). */
+export function stackCard({ n = '', spoken = '', behind = [], eyebrow = '', title, en = '', body = '', level = 2, id = 'stack-h' }){
   const backs = [1, 0].map(i => `<div class="stack-b glass">${behind[i] != null ? `<span class="num">${esc(behind[i])}</span>` : ''}</div>`).join('');
+  const numeral = n !== '' ? `<span class="stack-n num"${spoken ? ' aria-hidden="true"' : ''}>${esc(n)}</span>` : '';
+  const heading = `<h${level} id="${id}">${spoken ? `<span class="vh">${esc(spoken)}: </span>` : ''}${esc(title)}</h${level}>`;
   return `<section class="stack" data-head aria-labelledby="${id}"><div aria-hidden="true">${backs}</div>
-    <div class="stack-c glass milk"><div class="stack-h">${n !== '' ? `<span class="stack-n num">${esc(n)}</span>` : ''}<div>${eyebrow ? `<span class="eyebrow">${esc(eyebrow)}</span>` : ''}<h${level} id="${id}">${esc(title)}</h${level}>${en ? `<span class="en" translate="no" lang="en" dir="ltr">${esc(en)}</span>` : ''}</div></div>${body}</div>
+    <div class="stack-c glass milk"><div class="stack-h">${numeral}<div>${eyebrow ? `<span class="eyebrow">${esc(eyebrow)}</span>` : ''}${heading}${en ? `<span class="en" translate="no" lang="en" dir="ltr">${esc(en)}</span>` : ''}</div></div>${body}</div>
   </section>`;
+}
+/* reads the app's state: what a chapter's stacked card shows besides its name. The numeral (an introduction has
+   none), how it is spoken, and the numerals of the two chapters after it, for the cards behind */
+export function chapterNums(c){
+  const isIntro = x => x.label === 'מבוא', at = ALL.indexOf(c);
+  return { n: isIntro(c) ? '' : c.num, spoken: isIntro(c) ? '' : `פרק ${c.num}`, behind: ALL.slice(at + 1, at + 3).map(x => isIntro(x) ? null : x.num) };
 }
 /* reads the app's state: the header of a chapter page, with its score and the view switch */
 export function chapterHead(c, cur){
-  const s = score(c.num), intro = c.label === 'מבוא';
-  return stackCard({ n: intro ? '' : c.num, eyebrow: `חלק ${c.part.num}: ${c.part.he}`, title: c.he, en: c.en, level: 1, body: scoreBar(s, { labels: true }) + viewSwitch(c.num, cur) });
+  return stackCard({ ...chapterNums(c), eyebrow: `חלק ${c.part.num}: ${c.part.he}`, title: c.he, en: c.en, level: 1, body: scoreBar(score(c.num), { labels: true }) + viewSwitch(c.num, cur) });
+}
+/* the top of practice, where there is no bar. top: markup across the top (the strip of the set). start: markup at the
+   start of the row (the way out). title and sub are text */
+export function practiceBar({ top = '', start = '', title, sub = '' }){
+  return `<header class="pbar">${top}${start}<div class="pbar-t"><h1>${esc(title)}</h1>${sub ? `<p class="num">${esc(sub)}</p>` : ''}</div></header>`;
 }
 
 /* ---------- progress ---------- */
@@ -115,9 +134,10 @@ export function strip(marks, pos, { jump } = {}){
   const k = marks.filter(m => m === 'k').length, u = marks.filter(m => m === 'u').length;
   return `<div class="strip" role="img" aria-label="שאלה ${pos + 1} מתוך ${marks.length}. ידעתי ${k}, לא ידעתי ${u}">${marks.map((m, j) => `<i class="${[m, j === pos && 'cur'].filter(Boolean).join(' ')}"></i>`).join('')}</div>`;
 }
-export function ring(v, max, size, label){
-  const r = 15.9155, p = share(v, max);
-  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 36 36" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><circle class="trk" cx="18" cy="18" r="${r}"/>${p > 0 ? `<circle class="val" cx="18" cy="18" r="${r}" stroke-dasharray="${p} ${100 - p}" stroke-dashoffset="25"/>` : ''}</svg>`;
+/* thick: the small ring inside a tag, drawn as a filled band so it reads at 14 pixels */
+export function ring(v, max, size, label, { thick } = {}){
+  const r = thick ? 13 : 15.9155, p = share(v, max);
+  return `<svg class="ring${thick ? ' thick' : ''}" width="${size}" height="${size}" viewBox="0 0 36 36" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><circle class="trk" cx="18" cy="18" r="${r}"/>${p > 0 ? `<circle class="val" cx="18" cy="18" r="${r}" pathLength="100" stroke-dasharray="${p} ${100 - p}" stroke-dashoffset="25"/>` : ''}</svg>`;
 }
 /* a number with a progress ring around it */
 export function ringNum(n, v, max, label){ return `<span class="ringed">${ring(v, max, 44, label)}<b class="num" aria-hidden="true">${esc(n)}</b></span>`; }
@@ -126,7 +146,7 @@ export function ringNum(n, v, max, label){ return `<span class="ringed">${ring(v
 /* p: { num, he }. rows: the markup of its chapters (chapterItem). Closed it is a pill, open it holds the list */
 export function partBox(p, { learned, total, open, rows }){
   return `<details class="part glass" id="part-${esc(p.num)}" data-part="${esc(p.num)}"${open ? ' open' : ''}>
-    <summary class="part-h">${ringNum(p.num, learned, total, '')}<h2 class="part-t" id="ph-${esc(p.num)}">${esc(p.he)}</h2><span class="part-c num">${nf.format(learned)} מתוך ${nf.format(total)}</span>${icon('down')}</summary>
+    <summary class="part-h">${ringNum(p.num, learned, total, '')}<h2 class="part-t" id="ph-${esc(p.num)}"><span class="vh">חלק ${esc(p.num)}: </span>${esc(p.he)}</h2><span class="part-c num">${nf.format(learned)} מתוך ${nf.format(total)}</span>${icon('down')}</summary>
     <ul class="chaps" aria-labelledby="ph-${esc(p.num)}">${rows}</ul></details>`;
 }
 /* the round "I learned this chapter" checkbox. core saves the change of any input with data-learn */
@@ -149,11 +169,14 @@ export function chLabel(c){ return c.label === 'מבוא' ? `חלק ${c.part.num
 export function waitView(c, cur){ const err = loading[c.num] === 'err'; return navbar(c, cur) + `<main id="main" class="wrap" tabindex="-1"><p class="eyebrow">${chLabel(c)}</p><h1 class="large">${esc(c.he)}</h1><p class="card empty" aria-live="polite">${err ? 'לא הצלחתי לטעון את הפרק. אפשר לנסות לטעון שוב את קובץ התוכן בעמוד ההגדרות.' : 'טוען את הפרק…'}</p></main>`; }
 
 /* ---------- summary: a unit and what it holds ---------- */
-/* i: the unit's place (from 0), total: units in the chapter. body: markup. page: the page in the book, shown small at the end.
+/* i: the unit's place (from 0), total: units in the chapter. body: markup. page: the page in the book, shown small at the end;
+   ref: the unit's id in the content files, shown beside it (for the admin). Both read left to right ("44–45").
    edit and form: the admin's pencil and form (editBtn, editForm) */
-export function unitCard({ i, total, title, body = '', page = '', edit = '', form = '' }){
+export function unitCard({ i, total, title, body = '', page = '', ref = '', edit = '', form = '' }){
+  const ltr = text => `<span dir="ltr">${esc(text)}</span>`;
+  const end = [page && `עמ' ${ltr(page)}`, ref && ltr(ref)].filter(Boolean).join(' · ');
   return `<article class="card ucard" id="u${i}" aria-labelledby="uh${i}"><span class="tag ink ucard-n num">${nf.format(i + 1)} מתוך ${nf.format(total)}</span>
-    <div class="ucard-h"><h2 id="uh${i}">${esc(title)}</h2>${edit}</div>${form}${body}${page ? `<span class="pg num">עמ' ${esc(page)}</span>` : ''}</article>`;
+    <div class="ucard-h"><h2 id="uh${i}">${esc(title)}</h2>${edit}</div>${form}${body}${end ? `<span class="pg num">${end}</span>` : ''}</article>`;
 }
 /* running text from the light markdown of the content files */
 export function prose(text){ return `<div class="prose">${md(text)}</div>`; }
@@ -186,7 +209,7 @@ export function pointBox(pt){
    Both are shown or hidden by the css, so a page includes the two. cur: the place of the unit being read, if known */
 export function unitList(units, num, { side, open, cur } = {}){
   const links = `<ol>${units.map((u, i) => `<li><a href="#summary-${esc(num)}" data-goto="u${i}"${i === cur ? ' aria-current="true"' : ''}><i class="num">${nf.format(i + 1)}</i><span>${esc(u.title_he)}</span></a></li>`).join('')}</ol>`;
-  const title = `${nf.format(units.length)} יחידות בפרק`;
+  const title = units.length === 1 ? 'יחידה אחת בפרק' : `${nf.format(units.length)} יחידות בפרק`;
   return side
     ? `<nav class="ulist side glass" aria-label="יחידות בפרק"><b class="num">${title}</b>${links}</nav>`
     : `<details class="ulist glass"${open ? ' open' : ''}><summary><span class="num">${title}</span>${icon('down')}</summary>${links}</details>`;
@@ -198,11 +221,16 @@ export function doneRow({ num, done, label }){
 export function doneBox(c){ return doneRow({ num: c.num, done: !!state.learned[c.num], label: c.he }); }         // reads the app's state
 
 /* ---------- questions ---------- */
-/* A card with two faces; front and back are markup. on: the back is showing. turn: play the turn once, for a card
-   that is drawn already turned. The hidden face is inert, so the keyboard and screen readers skip it. */
-export function flipCard({ front, back, on, turn, label = 'שאלה' }){
-  return `<section class="flip${on ? ' on' : ''}${on && turn ? ' turn' : ''}" aria-live="polite" aria-label="${esc(label)}"><div class="flip-in">
-    <div class="card flip-f"${on ? ' inert' : ''}>${front}</div><div class="card flip-b"${on ? '' : ' inert'}>${back}</div></div></section>`;
+/* A card with two faces; front and back are markup. Without back the card has one face and does not turn.
+   on: the back is showing. turn: play the turn once, for a card that is drawn already turned. The hidden face is
+   inert, so the keyboard and screen readers skip it. fit: the card fills the window between the top of practice
+   and the floating buttons, and long text scrolls inside it. tap: the card shows it can be pressed anywhere */
+export function flipCard({ front, back, on, turn, fit, tap, label = 'שאלה' }){
+  const two = back != null;
+  on = two && on;
+  const cls = ['flip', on && 'on', on && turn && 'turn', fit && 'fit', tap && 'tap'].filter(Boolean).join(' ');
+  return `<section class="${cls}" aria-live="polite" aria-label="${esc(label)}"><div class="flip-in">
+    <div class="card flip-f"${on ? ' inert' : ''}>${front}</div>${two ? `<div class="card flip-b"${on ? '' : ' inert'}>${back}</div>` : ''}</div></section>`;
 }
 /* turns a card that is on the page, without drawing the screen again: the css animates the turn */
 export function turnCard(card, on){
@@ -213,7 +241,7 @@ export function turnCard(card, on){
 }
 export function flipHint(text = 'אפשר גם להקיש על הקלף'){ return `<p class="flip-hint">${icon('flip')}${esc(text)}</p>`; }
 /* a longer explanation that opens in place. html is markup */
-export function extraBox(html, label = 'הסבר מורחב'){ return `<details class="extra"><summary class="btn tint sm"><span>${esc(label)}</span>${icon('down')}</summary><div class="prose">${html}</div></details>`; }
+export function extraBox(html, label = 'הסבר מורחב'){ return `<details class="extra"><summary class="btn soft sm"><span>${esc(label)}</span>${icon('down')}</summary><div class="prose">${html}</div></details>`; }
 /* multiple choice. i: the question's place (data-i). correct: the right option. pick: the learner's choice.
    done: the answer is showing, so the options no longer respond */
 export function choiceList({ i, options, correct, pick, done }){
@@ -233,9 +261,10 @@ export function markBtns({ i, mark }){
   const one = (v, name, ic) => `<button class="mark ${v} glass" data-mark="${esc(i)}" data-v="${v}" aria-pressed="${mark === v}"><i aria-hidden="true">${icon(ic)}</i><span>${name}</span></button>`;
   return one('k', 'ידעתי', 'check') + one('u', 'לא ידעתי', 'x');
 }
-/* previous · "question 3 of 15" · next. pos counts from 0 */
-export function stepRow({ pos, total, noun = 'שאלה' }){
-  return `<div class="steps">${button('הקודמת', { kind: 'ghost', sm: true, ic: 'back', attrs: { 'data-step': -1, disabled: pos <= 0 } })}<span class="steps-p num">${noun} ${nf.format(pos + 1)} <small>מתוך ${nf.format(total)}</small></span>${button('הבאה', { kind: 'ghost', sm: true, ic: 'next', trail: true, attrs: { 'data-step': 1, disabled: pos >= total - 1 } })}</div>`;
+/* previous · "question 3 of 15" · next. pos counts from 0. toEnd: "next" also works on the last one,
+   when something comes after it (the end of the set) */
+export function stepRow({ pos, total, noun = 'שאלה', toEnd }){
+  return `<div class="steps">${button('הקודמת', { kind: 'ghost', sm: true, ic: 'back', attrs: { 'data-step': -1, disabled: pos <= 0 } })}<span class="steps-p num">${noun} ${nf.format(pos + 1)} <small>מתוך ${nf.format(total)}</small></span>${button('הבאה', { kind: 'ghost', sm: true, ic: 'next', trail: true, attrs: { 'data-step': 1, disabled: !toEnd && pos >= total - 1 } })}</div>`;
 }
 /* the floating action area at the bottom. html: one button, or two with two. note: a line of text above them */
 export function dock(html, { two, note } = {}){
@@ -250,10 +279,13 @@ export function setResult({ title, k, u, open = 0, total, action = '' }){
 }
 
 /* ---------- messages and forms ---------- */
-/* kind: '' (news) / ok / err. action: markup for a button. Announced to screen readers when it appears */
-export function message({ title = '', text = '', kind = '', ic, action = '' }){
-  const sign = ic || { ok: 'check', err: 'alert' }[kind] || 'download';
-  return `<div class="banner${kind ? ' ' + kind : ''}" role="status"><span class="orb" aria-hidden="true">${icon(sign)}</span><div class="banner-tx">${title ? `<b>${esc(title)}</b>` : ''}<span>${esc(text)}</span></div>${action}</div>`;
+/* kind: '' (news: something to download) / ok / err / info / wait (loading). action: markup for a button.
+   status: the id of a line under the text, for the progress and the outcome of the action.
+   Announced to screen readers when it appears */
+export function message({ title = '', text = '', kind = '', ic, action = '', status = '' }){
+  const sign = ic || { ok: 'check', err: 'alert', info: 'info', wait: 'clock' }[kind] || 'download';
+  const line = status ? `<p class="status banner-st" id="${esc(status)}" aria-live="polite"></p>` : '';
+  return `<div class="banner${kind ? ' ' + kind : ''}" role="status"><span class="orb" aria-hidden="true">${icon(sign)}</span><div class="banner-tx">${title ? `<b>${esc(title)}</b>` : ''}<span>${esc(text)}</span></div>${action}${line}</div>`;
 }
 /* reads the app's state: a message that must be seen on every screen */
 export function syncNotice(){ return syncNote ? `<div class="notice">${message({ kind: 'err', text: syncNote, action: button('יש לי קוד חדש', { kind: 'tint', sm: true, attrs: { 'data-relogin': 1 } }) })}</div>` : ''; }
@@ -299,20 +331,29 @@ export function editForm(kind, id, obj, num){
 }
 
 /* ---------- after every render: page title, focus, and the bar ---------- */
-/* A page with a header card ([data-head]) starts with a loose bar: only its buttons, over the backdrop. As soon as
-   the card reaches the bar, the bar turns into glass and shows the title and the view switch (html.scrolled), so its
-   white text never sits on the light card. A page without a header card always shows the full bar.
+/* A page with a head starts with a loose bar: only its buttons, over the backdrop. As soon as the head reaches
+   those buttons, the bar turns into glass and shows the title and the view switch (html.scrolled), so its white text
+   never sits on a light surface. The head is the first of: the "code stopped working" notice, the element that
+   carries data-head (the header card, or a plain title). A page without a head always shows the full bar.
    render() calls this through afterRender; a page drawn any other way calls it itself. */
+const HEAD_GAP = 4;                       // the head counts as "reached the bar" this many pixels before it touches the buttons
+let pageHead = null, headWatched = false;
+function checkHead(){
+  if (!pageHead) return;
+  const row = app.querySelector('.bar-r');
+  const line = row ? row.getBoundingClientRect().bottom + HEAD_GAP : 0;
+  document.documentElement.classList.toggle('scrolled', pageHead.getBoundingClientRect().top < line);
+}
 export function watchHead(){
-  const root = document.documentElement, head = app.querySelector('[data-head]');
-  ui.io?.disconnect();
-  root.classList.toggle('has-head', !!head);
-  if (!head || !('IntersectionObserver' in window)) { root.classList.add('scrolled'); return; }
-  const line = parseFloat(getComputedStyle(root).getPropertyValue('--bar-rest')) || 0;        // where the bar ends
-  const under = () => head.getBoundingClientRect().top < line;
-  root.classList.toggle('scrolled', under());
-  ui.io = new IntersectionObserver(() => root.classList.toggle('scrolled', under()), { rootMargin: `-${line}px 0px 0px 0px`, threshold: [0, .25, .5, .75, .98, 1] });
-  ui.io.observe(head);
+  const root = document.documentElement;
+  if (!headWatched) {
+    headWatched = true;
+    window.addEventListener('scroll', checkHead, { passive: true });
+    window.addEventListener('resize', checkHead, { passive: true });
+  }
+  pageHead = app.querySelector('.notice .banner, [data-head]');
+  root.classList.toggle('has-head', !!pageHead);
+  if (pageHead) checkHead(); else root.classList.add('scrolled');
 }
 let lastSig = '';
 export function afterRender(r){

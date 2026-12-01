@@ -89,6 +89,8 @@ const materials = sec('חומרים',
 const buttons = sec('כפתורים ותגיות',
   lab('כמוסה: ראשי, משני, חלבי, שקוף, מחיקה', '.btn.fill · .tint · .milk · .ghost · .danger')
   + row(U.button('ראשי') + U.button('משני', { kind: 'tint' }) + U.button('חלבי', { kind: 'milk' }) + U.button('שקוף', { kind: 'ghost' }) + U.button('מחיקה', { kind: 'danger' }))
+  + lab('בתוך כרטיס: אפור (לפתיחת הסבר), וכפתור לבחירת קובץ', '.btn.soft · .btn.file')
+  + `<div class="card">${row(U.button('הסבר מורחב', { kind: 'soft', sm: true, ic: 'down', trail: true }) + U.fileBtn('בחירת קובץ', { id: 'bank-file' }) + U.fileBtn('שחזור מקובץ', { id: 'bank-file2', kind: 'tint' }))}</div>`
   + lab('עם עיגול בהתחלה או בסוף, קטן, גדול, לא פעיל', '.lead · .trail · .sm · .big · disabled')
   + row(U.button('לקרוא את התקציר', { orb: 'go' }) + U.button('קטן', { kind: 'tint', sm: true }) + U.button('קישור', { kind: 'ghost', sm: true, href: '#main' }) + U.button('לא פעיל', { attrs: { disabled: true } }) + U.button('לא פעיל', { kind: 'ghost', sm: true, attrs: { disabled: true } }))
   + lab('גדול ורחב, לפעולה הראשית בתחתית המסך', '.btn.milk.big.wide.trail')
@@ -102,25 +104,29 @@ const buttons = sec('כפתורים ותגיות',
 const bars = sec('סרגל עליון',
   lab('בית, בראש העמוד: כפתורים בלבד')
   + stage('top', U.topBar({ title: 'שם הספר לדוגמה', end: U.button('ניהול', { kind: 'ghost', sm: true, href: '#main' }) + U.roundBtn('gear', 'הגדרות ועדכונים', { href: '#main' }) }))
-  + lab('בית, אחרי גלילה: סרגל זכוכית עם הכותרת', 'html.scrolled')
-  + stage('top scrolled', U.topBar({ title: 'שם הספר לדוגמה', end: U.roundBtn('gear', 'הגדרות ועדכונים', { href: '#main' }) }))
+  + lab('בית, אחרי גלילה: סרגל זכוכית עם הכותרת. כפתור טקסט ("ניהול") מוצג רק בראש העמוד', 'html.scrolled')
+  + stage('top scrolled', U.topBar({ title: 'שם הספר לדוגמה', end: U.button('ניהול', { kind: 'ghost', sm: true, href: '#main' }) + U.roundBtn('gear', 'הגדרות ועדכונים', { href: '#main' }) }))
   + lab('פרק, בראש העמוד: כפתור חזרה')
   + stage('top', U.topBar({ start: U.backBtn('כל הפרקים', '#main'), title: 'פרק לדוגמה ראשון', sub: 'פרק 1', below: U.viewSwitch(1, 'summary', { k: 9, u: 3, total: 15 }) }))
   + lab('פרק, אחרי גלילה: שם הפרק ומתג תקציר / שאלות')
   + stage('top scrolled', U.topBar({ start: U.backBtn('כל הפרקים', '#main'), title: 'פרק לדוגמה ראשון', sub: 'פרק 1', below: U.viewSwitch(1, 'summary', { k: 9, u: 3, total: 15 }) }))
-  + stage('top scrolled', U.topBar({ start: U.backBtn('כל הפרקים', '#main'), title: 'פרק לדוגמה שני, עם שם ארוך יותר שנחתך', sub: 'פרק 2', below: U.viewSwitch(2, 'quiz', { k: 9, u: 3, total: 15 }) })));
+  + stage('top scrolled', U.topBar({ start: U.backBtn('כל הפרקים', '#main'), title: 'פרק לדוגמה שני, עם שם ארוך יותר שנחתך', sub: 'פרק 2', below: U.viewSwitch(2, 'quiz', { k: 9, u: 3, total: 15 }) }))
+  + lab('עמוד בלי כרטיס כותרת (הגדרות, ניהול): הכותרת עצמה נושאת data-head, והסרגל מציג אותה אחרי גלילה', 'h1.large[data-head]')
+  + stage('top scrolled', U.topBar({ start: U.backBtn('כל הפרקים', '#main'), title: 'הגדרות' }))
+  + lab('ראש מסך התרגול: בלי סרגל. פס המנה, יציאה, שם הפרק והמנה', '.pbar')
+  + U.practiceBar({ top: U.strip(marks, 3, { jump: true }), start: U.roundBtn('x', 'יציאה מהתרגול', { kind: 'orb' }), title: 'פרק לדוגמה שני, עם שם ארוך יותר שנחתך', sub: 'מנה 1 מתוך 8' }));
 
 const stacks = sec('כרטיס ערימה',
   lab('בית: ממשיכים מכאן', '.stack')
-  + U.stackCard({ n: 3, behind: [4, 5], eyebrow: 'ממשיכים מכאן', title: 'פרק לדוגמה שלישי', id: 'bank-s1', body: `<div class="acts">${U.button('לקרוא את התקציר', { orb: 'go', href: '#main' })}${U.button('שאלות לתרגול', { kind: 'tint', href: '#main' })}</div>` })
+  + U.stackCard({ n: 3, spoken: 'פרק 3', behind: [4, 5], eyebrow: 'ממשיכים מכאן', title: 'פרק לדוגמה שלישי', id: 'bank-s1', body: `<div class="acts">${U.button('לקרוא את התקציר', { orb: 'go', href: '#main' })}${U.button('שאלות לתרגול', { kind: 'tint', href: '#main' })}</div>` })
   + lab('פרק: כותרת, התקדמות ומתג')
-  + U.stackCard({ n: 1, behind: [2, 3], eyebrow: 'חלק 1: חלק לדוגמה', title: 'פרק לדוגמה ראשון', en: 'First sample chapter', level: 2, id: 'bank-s2', body: U.scoreBar({ k: 64, u: 20, total: 100 }, { labels: true }) + U.viewSwitch(1, 'summary') })
+  + U.stackCard({ n: 1, spoken: 'פרק 1', behind: [2, 3], eyebrow: 'חלק 1: חלק לדוגמה', title: 'פרק לדוגמה ראשון', en: 'First sample chapter', level: 2, id: 'bank-s2', body: U.scoreBar({ k: 64, u: 20, total: 100 }, { labels: true }) + U.viewSwitch(1, 'summary') })
   + lab('פרק שעוד לא ענו בו, במצב שאלות')
   + U.stackCard({ n: 12, behind: [13, 14], eyebrow: 'חלק 2: חלק לדוגמה', title: 'פרק לדוגמה עם שם ארוך במיוחד שנשבר לכמה שורות', en: 'A sample chapter with a long name', id: 'bank-s3', body: U.viewSwitch(12, 'quiz') }));
 
 const progress = sec('התקדמות',
   lab('מד עם ידית', '.meters .meter') + U.meters([{ label: 'פרקים שלמדתי', value: 3, max: 79 }, { label: 'שאלות שידעתי', value: 212, max: 4869 }])
-  + U.meters([{ label: 'ריק', value: 0, max: 79 }, { label: 'מלא', value: 79, max: 79 }])
+  + U.meters([{ label: 'ריק', value: 0, max: 79 }, { label: 'מלא', value: 79, max: 79 }]) + U.meters([{ label: 'מעט', value: 1, max: 79 }, { label: 'חצי', value: 40, max: 79 }])
   + lab('פס בשני צבעים, על כרטיס', '.pline') + `<div class="card">${U.scoreBar({ k: 64, u: 20, total: 100 }, { labels: true })}${U.scoreBar({ k: 0, u: 0, total: 100 }, { labels: true })}${U.scoreBar({ k: 100, u: 0, total: 100 })}</div>`
   + lab('פס מקטעים: שאלה לכל מקטע', '.strip') + U.strip(marks, 3) + lab('פס מקטעים שאפשר ללחוץ עליו') + U.strip(marks, 3, { jump: true })
   + lab('טבעת התקדמות סביב מספר', '.ringed') + `<div class="glass bank-box">${row(U.ringNum(1, 0, 4, 'חלק 1: 0 מתוך 4') + U.ringNum(2, 2, 4, 'חלק 2: 2 מתוך 4') + U.ringNum(3, 4, 4, 'חלק 3: 4 מתוך 4') + U.ringNum(10, 3, 15, 'חלק 10: 3 מתוך 15'))}</div>`);
@@ -138,11 +144,11 @@ const unitBody = U.prose(TEXT) + U.noteBox(POINTS) + `<h3>נקודות מפתח<
   + U.wordTags([{ he: 'צ\'י', pinyin: 'Qi' }, { he: 'ג\'ינג', pinyin: 'Jing' }, { he: 'מרידיאן', en: 'Meridian' }]);
 const pencil = `<button class="edit-b" aria-label="עריכת הניסוח">${U.PENCIL}</button>`;
 const summary = sec('תקציר',
-  lab('רשימת יחידות: סגורה, פתוחה', '.ulist') + U.unitList(units, 1) + U.unitList(units, 1, { open: true, cur: 0 })
+  lab('רשימת יחידות: סגורה, פתוחה, ופרק עם יחידה אחת', '.ulist') + U.unitList(units, 1) + U.unitList(units, 1, { open: true, cur: 0 }) + U.unitList(units.slice(0, 1), 1)
   + lab('כרטיס יחידה עם כל מה שיכול להיות בו; מספר העמוד קטן ואפור בסוף', '.ucard')
   + U.unitCard({ i: 0, total: 13, title: 'יחידה ראשונה לדוגמה', body: unitBody, page: '12–14' })
-  + lab('נקודת דיקור, ועיפרון של מנהלת ליד הכותרת', '.apoint · .edit-b')
-  + U.unitCard({ i: 1, total: 13, title: 'XX-1 Shili', body: U.pointBox(point), page: '15', edit: pencil })
+  + lab('נקודת דיקור. למנהלת: עיפרון ליד הכותרת, ומזהה היחידה ליד מספר העמוד', '.apoint · .edit-b')
+  + U.unitCard({ i: 1, total: 13, title: 'XX-1 Shili', body: U.pointBox(point), page: '15', ref: 'ch1-u02', edit: pencil })
   + lab('סוף הפרק', '.donebox') + U.doneRow({ num: 91, done: false, label: 'פרק לדוגמה' }) + U.doneRow({ num: 92, done: true, label: 'פרק לדוגמה' }));
 
 const face = (kind, body) => `<div class="flip-h">${U.tag(kind)}</div>${body}`;
@@ -153,17 +159,19 @@ const quiz = sec('שאלות',
   lab('קלף שאלה. הכפתור הופך אותו', '.flip')
   + `<div class="bank-two"><div>${U.flipCard({ front, back })}${row(U.button('להפוך את הקלף', { kind: 'ghost', sm: true, attrs: { 'data-turn': 1 } }))}</div><div>${U.flipCard({ front, back, on: true })}</div></div>`
   + lab('שאלת בחירה: לפני בחירה, ואחרי בחירה שגויה עם בועת תשובה', '.choices .choice · .reply')
-  + `<div class="bank-two"><div>${U.flipCard({ front: mcq(false), back: '' })}</div><div>${U.flipCard({ front: mcq(true), back: '' })}</div></div>`
+  + `<div class="bank-two"><div>${U.flipCard({ front: mcq(false) })}</div><div>${U.flipCard({ front: mcq(true) })}</div></div>`
   + lab('בועת תשובה: רגילה, נכון', '.reply') + `<div class="card">${U.replyBox({ html: answer })}${U.replyBox({ label: 'נכון', kind: 'ok', html: answer })}</div>`
-  + lab('שורת ניווט בין שאלות: בהתחלה, באמצע', '.steps') + U.stepRow({ pos: 0, total: 15 }) + U.stepRow({ pos: 2, total: 15 })
+  + lab('שורת ניווט בין שאלות: בהתחלה, באמצע, בשאלה האחרונה, ובשאלה האחרונה כשיש אחריה סיכום', '.steps') + U.stepRow({ pos: 0, total: 15 }) + U.stepRow({ pos: 2, total: 15 }) + U.stepRow({ pos: 14, total: 15 }) + U.stepRow({ pos: 14, total: 15, toEnd: true })
   + lab('אזור הפעולה בתחתית: פעולה אחת', '.dock') + stage('low', U.dock(U.button('להפוך לתשובה', { kind: 'milk', big: true, wide: true, orb: 'flip', trail: true })))
   + lab('ידעתי / לא ידעתי, עם שורת הספירה; "לא ידעתי" מסומן', '.dock.two .mark') + stage('low tall', U.dock(U.markBtns({ i: 3, mark: 'u' }), { two: true, note: 'במנה עד עכשיו: ידעתי 2 · לא ידעתי 1' }))
   + lab('סיכום מנה', '.result') + U.setResult({ title: 'סוף מנה 1 מתוך 8', k: 8, u: 5, open: 2, total: 15, action: U.button('לחזור על 5 שלא ידעתי', { kind: 'milk', wide: true, orb: 'redo', trail: true }) })
   + U.setResult({ title: 'סוף השאלות', k: 15, u: 0, total: 15 }));
 
 const forms = sec('הודעות וטפסים',
-  lab('הודעה: עדכון תוכן, הצלחה, שגיאת סנכרון', '.banner · .ok · .err')
-  + U.message({ title: 'יש עדכון תוכן חדש', text: '1.1.2030 · תיקוני ניסוח לדוגמה', action: U.button('להתקין', { sm: true }) })
+  lab('הודעה: עדכון תוכן (עם שורת מצב מתחת), הצלחה, שגיאת סנכרון, מידע, טעינה, ושם ארוך בלי רווחים', '.banner · .ok · .err · .info · .wait')
+  + U.message({ title: 'יש עדכון תוכן חדש', text: '1.1.2030 · תיקוני ניסוח לדוגמה', action: U.button('להתקין', { sm: true }), status: 'bank-status' })
+  + U.message({ kind: 'info', text: 'עוד אין לומדות.' }) + U.message({ kind: 'wait', text: 'טוענת את הנתונים…' })
+  + U.message({ kind: 'ok', title: 'שםארוךמאודבלירווחיםשלאנשברבשוםמקוםלדוגמהבלבדעודועודועוד נוספה', text: 'הקוד שלה:', action: U.tag('tcm-xxxxxxxx', 'ink') })
   + U.message({ kind: 'ok', text: 'התוכן עודכן. ההתקדמות שלך נשמרה.' })
   + U.message({ kind: 'err', text: 'הקוד שלך כבר לא פעיל. ההתקדמות נשמרת רק במכשיר הזה.', action: U.button('יש לי קוד חדש', { kind: 'tint', sm: true }) })
   + lab('שדה, תיבת טקסט ותפריט בחירה בתוך כרטיס', '.lbl .inp .ta · .sel')
@@ -178,6 +186,7 @@ const lightbox = sec('הגדלת איור', lab('לחיצה על האיור פו
 document.getElementById('main').innerHTML = `<h1 class="large">בנק הרכיבים</h1><p class="sub">כל רכיב של האפליקציה, בכל המצבים שלו. הטקסטים כאן לדוגמה בלבד.</p>`
   + materials + buttons + bars + stacks + progress + parts + summary + quiz + forms + lightbox
   + `<p class="foot">טקסט ישירות על הרקע, עם <a href="#main">קישור</a>.</p>`;
+document.getElementById('bank-status').textContent = 'מורידה את העדכון… 2 מתוך 5';
 U.initUi();
 document.addEventListener('click', e => { if (!e.target.closest('[data-turn]')) return; const card = document.querySelector('.flip'); U.turnCard(card, !card.classList.contains('on')); });
 </script>

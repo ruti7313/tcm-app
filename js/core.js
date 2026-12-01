@@ -141,7 +141,8 @@ export function isAdmin(){ return !!(user && user.admin); }
 
 /* ---------- screens and the router ---------- */
 const screens = {}, clickers = [];
-/* a screen: { view(r) -> html, click(t, r, e) -> handled?, change(e, r), submit(e, r), key(e, r), route() } */
+/* a screen: { view(r) -> html, click(t, r, e) -> handled?, press(e, r), change(e, r), submit(e, r), key(e, r), route() }
+   click gets a press on a button, a link or an image; press gets a press anywhere else on the page */
 export function registerScreen(name, screen){ screens[name] = screen; }
 export function onClick(handler){ clickers.push(handler); }          // clicks that work on every screen
 export function parse(){
@@ -154,10 +155,8 @@ export function parse(){
 let last = '';
 export function render(keepScroll){
   const r = parse(), y = window.scrollY;
-  const openSubs = [...document.querySelectorAll('details.subs[open]')].map(d => d.dataset.ch);
   document.documentElement.dataset.view = r.view;
   app.innerHTML = screens[r.view].view(r);
-  openSubs.forEach(n => { const el = app.querySelector(`details.subs[data-ch="${n}"]`); if (el) el.open = true; });
   const sig = r.view + (r.c ? r.c.num : '');
   if (keepScroll || sig === last) window.scrollTo(0, y); else window.scrollTo(0, 0);
   last = sig;
@@ -203,11 +202,10 @@ export function startApp(b){
   });
   app.addEventListener('submit', e => { onEditSubmit(e); const r = parse(); screens[r.view].submit?.(e, r); });
   app.addEventListener('click', e => {
-    const t = e.target.closest('button,a,img');
-    if (!t) return;
-    const r = parse();
+    const t = e.target.closest('button,a,img'), r = parse();
+    if (!t) { screens[r.view].press?.(e, r); return; }
     if (t.closest('.fig')) return;                       // a figure opens enlarged: the lightbox in ui.js handles it
-    if (t.dataset.goto) { const d = t.closest('details.toc-m, details.ulist'); if (d) d.open = false; }
+    if (t.dataset.goto) { const d = t.closest('details.ulist'); if (d) d.open = false; }
     if (t.dataset.relogin) { signInAgain(); return; }
     if (screens[r.view].click?.(t, r, e)) return;
     if (t.dataset.edit) { ui.edit = t.dataset.edit === 'cancel' ? null : { kind: t.dataset.edit, id: t.dataset.eid }; render(true); setTimeout(() => app.querySelector('.edit-f textarea')?.focus(), 0); return; }

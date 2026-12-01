@@ -1,8 +1,6 @@
 /* Home screen: where to continue, overall progress, and the chapters by part. */
-import { B, ALL, state, user, syncNote, isAdmin, totals, nextUp, score, level, remoteUpd, registerScreen } from './core.js';
-import { esc, navbar, button, tag, message, stackCard, meters, partBox, chapterItem } from './ui.js';
-
-const isIntro = c => c.label === 'מבוא';
+import { B, state, user, syncNote, isAdmin, totals, nextUp, score, level, remoteUpd, registerScreen } from './core.js';
+import { esc, navbar, button, tag, message, stackCard, chapterNums, meters, partBox, chapterItem } from './ui.js';
 
 /* ---------- which parts are open ----------
    The screen is rebuilt after every change, so the open parts are remembered here.
@@ -30,16 +28,15 @@ function updateBanner(){
   if (!remoteUpd) return '';
   const text = [remoteUpd.date, remoteUpd.notes].filter(Boolean).join(' · ');
   const install = button('להתקין', { sm: true, attrs: { 'data-set': 'remote' } });
-  return `<div class="home-upd">${message({ title: 'יש עדכון תוכן חדש', text, action: install })}<p class="status" id="packStatus" aria-live="polite"></p></div>`;
+  return message({ title: 'יש עדכון תוכן חדש', text, action: install, status: 'packStatus' });
 }
 /* the card of the chapter to continue from; the two cards behind it carry the numbers of the chapters after it */
 function continueCard(nx){
   if (!nx) return stackCard({ title: 'סיימת את כל הפרקים', id: 'next-h' });
-  const after = ALL.slice(ALL.indexOf(nx) + 1, ALL.indexOf(nx) + 3).map(c => isIntro(c) ? null : c.num);
   const acts = nx.ready
     ? button('לקרוא את התקציר', { orb: 'go', href: `#summary-${nx.num}` }) + button('שאלות לתרגול', { kind: 'tint', href: `#quiz-${nx.num}` })
     : tag('התקציר של הפרק הזה בהכנה', 'dash');
-  return stackCard({ n: isIntro(nx) ? '' : nx.num, behind: after, eyebrow: 'ממשיכים מכאן', title: nx.he, id: 'next-h', body: `<div class="acts">${acts}</div>` });
+  return stackCard({ ...chapterNums(nx), eyebrow: 'ממשיכים מכאן', title: nx.he, id: 'next-h', body: `<div class="acts">${acts}</div>` });
 }
 function progressMeters(T){
   return meters([{ label: 'פרקים שלמדתי', value: T.learned, max: T.chapters }, { label: 'שאלות שידעתי', value: T.qK, max: T.qT }]);
