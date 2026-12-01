@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const { mergeProgress } = await import('../js/sync.js');
 const { vnum } = await import('../js/pack.js');
 const { md, esc } = await import('../js/ui.js');
-const { chunkSets, shuffleList, nextOpenSet, chapterSets, undoPush, undoTake } = await import('../js/quiz.js');
+const { chunkSets, shuffleList, nextOpenSet, firstOpenAt, chapterSets, undoPush, undoTake } = await import('../js/quiz.js');
 const { scoreRing } = await import('../js/ui.js');
 const { norm } = await import('../js/core.js');
 
@@ -135,4 +135,12 @@ test('the ring at the end of a set: green then red from the top, drawn as svg at
   assert.deepEqual(arcs(scoreRing({ k: 15, u: 0, total: 15 })), [['val', 100, 25]], 'all known: a whole ring');
   assert.deepEqual(arcs(scoreRing({ k: 0, u: 0, total: 15 })), [], 'nothing marked: the empty track');
   assert.ok(!/style=/.test(scoreRing({ k: 1, u: 1, total: 3 })));
+});
+
+test('she enters a set at its first question without a mark', () => {
+  assert.equal(firstOpenAt([3, 4, 5], {}), 0);
+  assert.equal(firstOpenAt([3, 4, 5], { 3: 'k', 4: 'u' }), 2);
+  assert.equal(firstOpenAt([3, 4, 5], { 3: 'k', 4: '' }), 1, 'a cleared mark counts as no mark');
+  assert.equal(firstOpenAt([3, 4, 5], { 3: 'k', 4: 'u', 5: 'k' }), 0, 'all marked: the first question');
+  assert.equal(firstOpenAt(undefined, {}), 0);
 });

@@ -58,6 +58,12 @@ export function nextOpenSet(sets, marks){
   return at < 0 ? 0 : at;
 }
 
+/* where she enters a set: its first question without a mark; its first question when all of them are marked */
+export function firstOpenAt(set, marks){
+  const at = (set || []).findIndex(i => !marks[i]);
+  return at < 0 ? 0 : at;
+}
+
 /* the sets of the whole chapter, whatever filter or order the practice runs in: which are complete, and which is next */
 export function chapterSets(total, marks){
   const sets = chunkSets(Array.from({ length: total }, (_, i) => i)).map(set => ({ done: set.every(i => !!marks[i]), next: false }));
@@ -91,7 +97,8 @@ function quizSession(c){
   const marks = A(c.num);
   const list = qa(c.num).map((_, i) => i).filter(i => quizMatchesFilter(marks[i], filter));
   const sets = mixed ? (list.length ? [shuffleList(list, quizRandom)] : []) : chunkSets(list);
-  const s = { filter, mixed, sets, si: nextOpenSet(sets, marks), pos: 0, redo: null, undo: [] };
+  const si = nextOpenSet(sets, marks);
+  const s = { filter, mixed, sets, si, pos: firstOpenAt(sets[si], marks), redo: null, undo: [] };
   ui.sess[c.num] = s;
   return s;
 }
