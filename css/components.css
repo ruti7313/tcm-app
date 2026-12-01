@@ -488,8 +488,9 @@ details.ulist:not([open])::before,details.ulist:not([open])::after{content:none}
 .dock .btn.milk{-webkit-backdrop-filter:var(--milk-blur);backdrop-filter:var(--milk-blur)}
 /* the end of a set: a white card with confetti, and a ring of how many she knew */
 .result{position:relative;overflow:hidden;margin-top:var(--s-12);padding:var(--s-20) var(--s-20) var(--s-18);border-radius:var(--r-36);text-align:center}
-.result h2{position:relative;font-size:var(--fs-22);font-weight:var(--fw-600);line-height:1.25}
-.result-s{position:relative;margin:var(--s-2) 0 0;font-size:var(--fs-14);color:var(--label-2)}
+/* the title and the chapter's name keep to the middle, clear of the confetti at the two sides */
+.result h2{position:relative;margin-inline:var(--s-60);font-size:var(--fs-22);font-weight:var(--fw-600);line-height:1.25}
+.result-s{position:relative;margin:var(--s-2) var(--s-60) 0;font-size:var(--fs-14);color:var(--label-2)}
 .result-n{position:relative;display:grid;place-items:center;width:var(--ring-lg);height:var(--ring-lg);margin:var(--s-14) auto 0}
 .result-n .ring{position:absolute;inset:0;width:100%;height:100%}
 .result-n .ring .trk{stroke:var(--fill-2)}
