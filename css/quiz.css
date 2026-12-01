@@ -1,140 +1,41 @@
-/* Questions screen: layout only. */
+/* Questions screen: layout only. Every component here comes from css/components.css. */
 
-/* the page: room at the bottom for the fixed action bar, and keyboard focus never lands under the bars */
-html[data-view="quiz"]{scroll-padding:var(--barh) 0 var(--s-72)}
-.qz{max-width:640px;padding-bottom:calc(var(--s-112) + env(safe-area-inset-bottom))}
+/* keyboard focus never lands under the bar or under the bottom buttons */
+html[data-view="quiz"]{scroll-padding:var(--barh) 0 var(--s-112)}
 
-/* header: chapter label, title, the three counts, the filter and set menus */
-.qz .eyebrow{font-weight:var(--fw-500);letter-spacing:0;margin-top:var(--s-8)}
-.qz-t{font-size:var(--fs-24);line-height:1.3;font-weight:var(--fw-600);margin-top:var(--s-4)}
-.qz-sum{color:var(--label-2);font-size:var(--fs-14);margin:var(--s-4) 0 0}
-.qz-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-8);margin:var(--s-16) 0 0}
-.qz-redo{flex:1 1 160px;color:var(--label-2);font-size:var(--fs-15);padding:0 var(--s-4)}
+/* the opening state: the filter and the set side by side, then "start" */
+.qz-open{display:grid;gap:var(--s-12);margin-top:var(--s-24)}
+.qz-open .tag{justify-self:center}
+.qz-open .sub{margin:0;text-align:center}
+.qz-reset{display:flex;justify-content:center;margin-top:var(--s-20)}
+.qz-reset .ask{flex:1;margin-top:0}
+.qz-hint{text-align:center}
 
-/* one dot per question in the set */
-.dots{display:flex;margin:var(--s-12) 0 var(--s-8)}
-.dots button{flex:1 1 0;min-width:0;max-width:28px;height:28px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;border-radius:50%;padding:0}
-.dots button::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--fill-2);transition:transform var(--t-120) var(--ease-out)}
-.dots button.k::before{background:var(--green)}
-.dots button.u::before{background:var(--red)}
-.dots button[aria-current="true"]::before{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--label);transform:scale(1.15)}
+/* practice: no bar. The strip of the set, the way out and the name of the chapter stand at the top,
+   and the page keeps room at the bottom for the floating buttons */
+.qz.run{padding-top:calc(var(--s-12) + env(safe-area-inset-top));padding-bottom:calc(var(--s-112) + var(--s-20))}
+.qz-top{display:grid;grid-template-columns:var(--tap) minmax(0,1fr) var(--tap);align-items:center;gap:var(--s-8)}
+.qz-top .strip{grid-column:1/-1}
+.qz-name{text-align:center}
+.qz-name h1{font-size:var(--fs-16);font-weight:var(--fw-600);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qz-name p{margin:0;font-size:var(--fs-13);color:var(--on-bg-2)}
+.qz.run .flip,.qz.run>.card,.qz.run .result{margin-top:var(--s-16)}
 
-/* the question card */
-.qcard{padding:var(--s-24) var(--s-20);min-height:200px;display:flex;flex-direction:column;gap:var(--s-16)}
-.qcard .figs{margin:var(--s-12) 0 var(--s-4)}
-.qn{display:flex;justify-content:space-between;align-items:center;min-height:36px;color:var(--label-3);font-size:var(--fs-13)}
-.qn .was{font-weight:var(--fw-600)}
-.qn .was.k{color:var(--green)}
-.qn .was.u{color:var(--red)}
-.qn-e{flex:none;display:inline-flex;align-items:center;gap:var(--s-4)}
-.qt{font-size:var(--fs-22);line-height:1.5;font-weight:var(--fw-500);margin:0}
+/* The card fills what the window leaves between the top and the bottom buttons, and a long question or answer
+   scrolls inside it. What is taken off the window's height: the top (s-112), the row under the card (s-64)
+   and the bottom buttons with their count line (s-112). */
+.qz.fit .flip-f,.qz.fit .flip-b{min-height:0;height:clamp(calc(var(--s-112) * 2),calc(100dvh - var(--s-112) - var(--s-64) - var(--s-112) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),496px);overflow-y:auto;overscroll-behavior:contain}
+.qz.tap .flip-in{cursor:pointer}
 
-/* multiple-choice options */
-.opts{display:grid;gap:var(--s-8)}
-.opt{display:flex;align-items:flex-start;gap:var(--s-12);text-align:start;width:100%;min-height:48px;padding:var(--s-12) var(--s-16);border:0;border-radius:var(--r-12);background:var(--fill);font-size:var(--fs-16);line-height:1.45;cursor:pointer;transition:transform var(--t-120) var(--ease-out),background-color var(--t-160) ease}
-.opt .ol{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--card);font-size:var(--fs-13);font-weight:var(--fw-600);color:var(--label-2)}
-.opt[aria-disabled="true"]{cursor:default}
-.opt.ok{background:var(--green-soft);box-shadow:inset 0 0 0 2px var(--green)}
-.opt.ok .ol{background:var(--green);color:var(--on-strong)}
-.opt.bad{background:var(--red-soft);box-shadow:inset 0 0 0 2px var(--red)}
-.opt.bad .ol{background:var(--red);color:var(--on-strong)}
+/* inside a card face: the tags at the start of the top row, the face's buttons at its end */
+.qz-tags,.qz-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-6)}
+.qz-tools{flex:none}
+.qz-fix{align-items:center;justify-content:center;margin-top:var(--s-12)}
 
-/* the answer and the longer explanation under it */
-.ans,.more{border-top:.5px solid var(--sep);padding-top:var(--s-16)}
-.ans{transition:opacity var(--t-160) var(--ease-out),transform var(--t-160) var(--ease-out)}
-@starting-style{
-  .ans{opacity:0;transform:translateY(4px)}
-}
-.al{font-size:var(--fs-13);color:var(--label-3);font-weight:var(--fw-500)}
-.more .al{display:block;margin-bottom:var(--s-4)}
-.ans p,.ans li,.more p,.more li{font-size:var(--fs-17);line-height:1.7}
-.ans p{margin:var(--s-4) 0 0}
-.more p{margin:var(--s-6) 0}
-.ans ol,.ans ul,.more ol,.more ul{margin:var(--s-6) 0;padding-inline-start:1.4em}
-.ans li,.more li{margin:var(--s-3) 0}
-.ans b,.more b{font-weight:var(--fw-600)}
-.plain{border:0;background:none;color:var(--tint);font-size:var(--fs-14);min-height:44px;margin:calc(var(--s-4) * -1) 0;cursor:pointer;align-self:center}
+/* the end of a set */
+.qz-back{display:flex;justify-content:center;margin-top:var(--s-16)}
 
-/* "knew it" and "did not know" */
-.marks{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-8)}
-.mk{min-height:48px;border:0;border-radius:var(--r-12);font-weight:var(--fw-500);font-size:var(--fs-16);cursor:pointer;transition:transform var(--t-120) var(--ease-out),background-color var(--t-160) ease,color var(--t-160) ease}
-.mk.k{background:var(--green-soft);color:var(--green)}
-.mk.u{background:var(--red-soft);color:var(--red)}
-.mk.k[aria-pressed="true"]{background:var(--green);color:var(--on-strong)}
-.mk.u[aria-pressed="true"]{background:var(--red);color:var(--on-strong)}
-
-/* the end-of-set card */
-.qend{align-items:flex-start}
-.qend-n{margin:var(--s-8) 0 0;font-size:var(--fs-20);color:var(--label-2)}
-.qend-n b{font-size:var(--fs-48);line-height:1;font-weight:var(--fw-500);color:var(--label)}
-.qend-l{margin:0 0 var(--s-16);color:var(--label-2)}
-
-/* the fixed bar at the bottom: previous, the main action, next. It is as wide as the card. */
-.qbar{position:fixed;inset-inline:0;bottom:0;z-index:9;background:var(--bar);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 -.5px 0 var(--sep);padding:var(--s-8) max(var(--s-16),env(safe-area-inset-right)) calc(var(--s-8) + env(safe-area-inset-bottom)) max(var(--s-16),env(safe-area-inset-left))}
-.qbar-in{max-width:608px;margin:0 auto;display:flex;align-items:center;gap:var(--s-8)}
-.qb-nav{flex:none;width:48px;height:48px;border:0;border-radius:var(--r-12);background:var(--fill);color:var(--label);display:grid;place-items:center;cursor:pointer;transition:transform var(--t-120) var(--ease-out),background-color var(--t-160) ease}
-.qb-nav:disabled{opacity:.35;cursor:default}
-.qb-nav .chev{color:inherit;opacity:1}
-.qb-nav.prev .chev{transform:scaleX(-1)}
-.qb-main{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--s-8)}
-.qb-main .btn{min-height:48px;font-size:var(--fs-16)}
-
-/* under the card: the keyboard hint and the reset of the chapter's marks */
-.hint{color:var(--label-3);font-size:var(--fs-12);text-align:center;margin:var(--s-12) 0 0}
-.reset{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--s-8);margin-top:var(--s-24);color:var(--label-2);font-size:var(--fs-14)}
-.reset button{border:0;background:none;color:var(--label-2);font-size:var(--fs-14);min-height:44px;padding:0 var(--s-12);border-radius:var(--r-10);cursor:pointer}
-.reset button.yes{background:var(--red);color:var(--on-strong);font-weight:var(--fw-600)}
-.reset button[data-reset="no"]{color:var(--tint)}
-
-/* phone: a short header, so the question starts higher. The title and the chapter label share a line. */
-@media (max-width:600px){
-  .qz{padding-top:var(--s-8)}
-  .qz-title{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:var(--s-12)}
-  .qz-title .eyebrow{order:1;margin-top:0}
-  .qz-t{font-size:var(--fs-20);margin-top:0}
-  .qz-sum{margin-top:var(--s-2)}
-  .qz-ctl{margin-top:var(--s-8)}
-  .dots{margin:var(--s-4) 0}
-}
-
-/* wide screen: the card in a reading-width column, the head and the foot in a column beside it.
-   The columns are those of the shared reading layout (.rd in components.css).
-   The bar uses the same columns, so it stays exactly under the card. */
-@media (min-width:1100px){
-  .qz,.qbar{display:grid;grid-template-columns:minmax(0,720px) 280px;column-gap:var(--s-32);justify-content:center}
-  .qz{max-width:none;grid-template-rows:auto 1fr;align-items:start;padding-top:var(--s-24)}
-  .qz>.card{grid-column:1;grid-row:1/3;margin:0}
-  .qz-head{grid-column:2;grid-row:1}
-  .qz-foot{grid-column:2;grid-row:2}
-  .qz .eyebrow{margin-top:0}
-  .dots{flex-wrap:wrap}
-  .dots button{flex:0 0 28px}
-  .qbar-in{max-width:none;margin:0}
-}
-
-/* press, hover and the learner's display settings */
-.mk:active,.dots button:active,.qb-nav:not(:disabled):active{transform:scale(.97)}
-.opt:not([aria-disabled]):active{transform:scale(.98)}
+/* the keyboard hint is for a keyboard */
 @media (pointer:coarse){
-  .hint{display:none}
-}
-@media (hover:hover) and (pointer:fine){
-  .mk:hover{filter:brightness(.96)}
-  .dots button:hover::before{transform:scale(1.15)}
-  .opt:not([aria-disabled]):hover,.qb-nav:hover:not(:disabled){background:var(--fill-2)}
-  .plain:hover{text-decoration:underline}
-  .reset button:hover{background:var(--red-soft)}
-  .reset button.yes:hover{background:var(--red);opacity:.9}
-}
-@media (prefers-reduced-motion:reduce){
-  .mk:active,.dots button:active,.qb-nav:not(:disabled):active,.opt:not([aria-disabled]):active{transform:none}
-  @starting-style{
-    .ans{transform:none}
-  }
-}
-@media (prefers-reduced-transparency:reduce){
-  .qbar{background:var(--bar-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
-}
-@media (prefers-contrast:more){
-  .qbar{background:var(--bar-solid)}
+  .qz-hint{display:none}
 }
