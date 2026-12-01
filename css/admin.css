@@ -1,26 +1,34 @@
-/* Admin screen: layout only. */
-.adm .set{max-width:none}
-.adm-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-8)}
-.adm-who,.adm-h h2{min-width:0;overflow-wrap:anywhere}
-.adm td .adm-code{white-space:nowrap;max-width:20ch;overflow:hidden;text-overflow:ellipsis}
-.adm tr.off td,.adm-card.off .adm-who,.adm-card.off .adm-facts{opacity:.55}
+/* Admin screen: layout only. Section titles sit on the backdrop; every piece of data sits on a white card. */
+.adm .set{margin-top:var(--s-28)}
+.adm .set>.banner+.card{margin-top:var(--s-10)}
+.adm-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-8);margin-bottom:var(--s-8)}
+.adm-h h2{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
 
-/* the learners: cards on a phone, the table from 700px */
-.adm-cards{list-style:none;padding:0;margin:var(--s-16) 0 0;display:grid;gap:var(--s-10)}
-.adm-card{border:.5px solid var(--sep);border-radius:var(--r-12);padding:var(--s-12)}
-.adm-card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s-12)}
-.adm-card-h .btn{flex:none}
-.adm-who .adm-code{text-align:end}
-.adm-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-4) var(--s-16);margin:var(--s-10) 0 0;font-size:var(--fs-14)}
-.adm-facts dt{color:var(--label-3)}
+/* the learners: a card each on a phone, one table from 700px. A wide table scrolls inside its card, never the page */
+.adm-cards{list-style:none;margin:0;padding:0;display:grid;gap:var(--s-10)}
+.adm-who{min-width:0;overflow-wrap:anywhere}
+.adm-who b{font-weight:var(--fw-600)}
+.adm-code{text-align:end}
+.adm-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-4) var(--s-16);margin:var(--s-12) 0 0}
 .adm-facts dd{margin:0;overflow-wrap:anywhere}
-.adm .tbl{display:none}
+.adm-card .acts .btn{flex:1}
+.adm-table{display:none;padding:var(--s-8)}
+.adm-table .tbl{margin:0}
+.adm-table .adm-who{min-width:var(--s-112)}
+.adm-table .acts{display:grid;margin:0;min-width:var(--s-112)}
+.adm-table td:nth-child(n+3){white-space:nowrap}
+.adm-table td .btn{white-space:normal}
+.adm-table td span.muted{display:block}
 @media (min-width:700px){
   .adm-cards{display:none}
-  .adm .tbl{display:block}
+  .adm-table{display:block}
 }
 
-.adm-add{display:flex;flex-wrap:wrap;gap:var(--s-8);align-items:flex-start}
-.adm-add .inp{flex:1 1 160px;margin:0}
-.adm-list{list-style:none;padding:0;margin:var(--s-6) 0}
-.adm-list li{padding:var(--s-6) 0;border-bottom:.5px solid var(--sep);font-size:var(--fs-14);overflow-wrap:anywhere}
+.adm-add{display:grid;gap:0 var(--s-12)}
+.adm-add .btn{margin-bottom:var(--s-12)}
+@media (min-width:700px){
+  .adm-add{grid-template-columns:1fr 1fr auto;align-items:end}
+}
+.adm-list{list-style:none;margin:var(--s-6) 0 0;padding:0}
+.adm-list li{padding:var(--s-8) 0;overflow-wrap:anywhere}
+.adm-list li+li{border-top:var(--s-1) solid var(--sep)}
