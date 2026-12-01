@@ -138,7 +138,7 @@ summary,label,[role="button"]{touch-action:manipulation}
 .bar-in{position:relative;isolation:isolate;display:flex;flex-wrap:wrap;align-items:center;max-width:var(--col);margin:0 auto;padding:var(--s-4);border-radius:var(--r-28);color:var(--on-bg);pointer-events:auto}
 .bar-in::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--glass-deep);box-shadow:var(--glass-shadow);opacity:0;transition:opacity var(--t-200) ease;pointer-events:none}
 .scrolled .bar-in::before{opacity:1;-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
-.bar-r{position:relative;flex:1 1 100%;display:flex;align-items:center;gap:var(--s-8);min-height:var(--tap)}
+.bar-r{position:relative;flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:var(--s-8);min-height:var(--tap)}
 .bar-s,.bar-e{flex:none;display:flex;align-items:center;gap:var(--s-8);min-width:var(--tap)}
 .bar-e{justify-content:flex-end;margin-inline-start:auto}
 .bar-l{font-size:var(--fs-15);font-weight:var(--fw-500)}
@@ -469,7 +469,7 @@ details.ulist:not([open])::before,details.ulist:not([open])::after{content:none}
 
 /* ---------- messages and forms ---------- */
 .banner{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-8) var(--s-12);margin:var(--s-16) 0 0;padding:var(--s-14);border-radius:var(--r-26);background:var(--milk-solid);color:var(--label);box-shadow:var(--milk-shadow);font-size:var(--fs-14);line-height:1.4}
-.banner-tx{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.banner-tx{flex:1 1 120px;min-width:0;overflow-wrap:anywhere}
 .banner-st{flex:1 1 100%;margin:0}
 .banner-tx b{display:block;font-weight:var(--fw-600);font-size:var(--fs-15)}
 .banner-tx span{color:var(--label-2)}
