@@ -123,8 +123,8 @@ const bars = sec('סרגל עליון',
   + U.practiceBar({ top: U.strip(marks, 3, { jump: true }), start: U.roundBtn('x', 'יציאה מהתרגול'), end: practiceEnd(false), spoken: 'שאלה', title: '4', small: 'מתוך 15', sub: 'פרק לדוגמה שני, עם שם ארוך יותר שנחתך · מנה 1' })
   + lab('בשאלה הראשונה אין לאן לחזור; ברצף ארוך (סדר אקראי) פס רציף במקום מקטעים', '.pbar .pline.on-bg')
   + U.practiceBar({ top: U.scoreBar({ k: 30, u: 9, total: 117 }, { onBg: true, of: 'שאלות' }), start: U.roundBtn('x', 'יציאה מהתרגול'), end: practiceEnd(true), spoken: 'שאלה', title: '1', small: 'מתוך 117', sub: 'פרק לדוגמה · סדר אקראי' })
-  + lab('בסוף מנה: יציאה ושם המנה בלבד')
-  + U.practiceBar({ top: U.strip(marks.map((m, j) => j < 11 ? 'k' : 'u'), 15, { jump: true }), start: U.roundBtn('x', 'יציאה מהתרגול'), title: 'מנה 1', small: 'מתוך 8' }));
+  + lab('בסוף מנה: יציאה, שם המנה, וחזרה לשאלה האחרונה')
+  + U.practiceBar({ top: U.strip(marks.map((m, j) => j < 11 ? 'k' : 'u'), 15, { jump: true }), start: U.roundBtn('x', 'יציאה מהתרגול'), end: U.roundBtn('undo', 'חזרה לשאלה הקודמת'), title: 'מנה 1', small: 'מתוך 8' }));
 
 const stacks = sec('כרטיס ערימה',
   lab('בית: ממשיכים מכאן', '.stack')
@@ -179,7 +179,7 @@ const quiz = sec('שאלות',
   + `<div class="bank-two"><div>${U.flipCard({ front: mcq(false) })}</div><div>${U.flipCard({ front: mcq(true) })}</div></div>`
   + lab('בועת תשובה: רגילה, נכון', '.reply') + `<div class="card">${U.replyBox({ html: answer })}${U.replyBox({ label: 'נכון', kind: 'ok', html: answer })}</div>`
   + lab('אזור הפעולה בתחתית: ידעתי / לא ידעתי. כל אחד מסמן ועובר לשאלה הבאה', '.dock.two .mark') + stage('low', U.dock(U.markBtns({ i: 3 }), { two: true }))
-  + lab('אזור הפעולה בתחתית בשאלת בחירה: פעולה אחת', '.dock') + stage('low', U.dock(U.button('להציג את התשובה בלי לבחור', { kind: 'ghost', wide: true })))
+  + lab('אזור הפעולה בתחתית בשאלת בחירה, לפני תשובה: פעולה ראשית וכפתור קטן לידה; אחרי תשובה: פעולה אחת', '.dock.duo · .dock') + stage('low', U.dock(U.button('להציג את התשובה בלי לבחור', { kind: 'ghost' }) + U.button('לדלג', { kind: 'ghost' }), { duo: true }))
   + stage('low', U.dock(U.button('השאלה הבאה', { kind: 'milk', big: true, wide: true, orb: 'go', trail: true })))
   + lab('סוף מנה: כרטיס לבן עם קונפטי וטבעת, ואחריו הפרק כולו עם שורת המנות', '.result · .confetti · .ring.wide · .tally · .rounds')
   + U.setResult({ title: 'סיימת את מנה 1', sub: 'פרק לדוגמה', k: 11, u: 4, total: 15 }) + U.chapterTally({ k: 11, u: 4, total: 117 }, sets)

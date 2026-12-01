@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const { mergeProgress } = await import('../js/sync.js');
 const { vnum } = await import('../js/pack.js');
 const { md, esc } = await import('../js/ui.js');
-const { chunkSets, shuffleList, nextOpenSet, firstOpenAt, chapterSets, undoPush, undoTake } = await import('../js/quiz.js');
+const { chunkSets, shuffleList, nextOpenSet, firstOpenAt, chapterSets, undoPush, undoTake, keepsPlace, newSequence } = await import('../js/quiz.js');
 const { scoreRing } = await import('../js/ui.js');
 const { norm } = await import('../js/core.js');
 
@@ -143,4 +143,29 @@ test('she enters a set at its first question without a mark', () => {
   assert.equal(firstOpenAt([3, 4, 5], { 3: 'k', 4: '' }), 1, 'a cleared mark counts as no mark');
   assert.equal(firstOpenAt([3, 4, 5], { 3: 'k', 4: 'u', 5: 'k' }), 0, 'all marked: the first question');
   assert.equal(firstOpenAt(undefined, {}), 0);
+});
+
+test('random order keeps its place only while the sequence is in the middle', () => {
+  const seq = { mixed: true, redo: null, sets: [[4, 1, 3]], pos: 1 };
+  assert.equal(keepsPlace(seq), true);
+  assert.equal(keepsPlace({ ...seq, pos: 0 }), true, 'also before the first mark: the order she saw stays');
+  assert.equal(keepsPlace({ ...seq, pos: 3 }), false, 'a sequence that reached its end screen starts fresh');
+  assert.equal(keepsPlace({ ...seq, redo: [1] }), false, 'a repeat of mistakes is not kept');
+  assert.equal(keepsPlace({ ...seq, mixed: false, sets: [[0, 1, 2]] }), false, 'ordered sets start again from the marks');
+  assert.equal(keepsPlace({ ...seq, sets: [] }), false, 'an empty filter has nothing to keep');
+});
+
+test('a new random sequence: the questions without a mark come first, each group shuffled by the random source', () => {
+  const list = Array.from({ length: 12 }, (_, i) => i), marks = { 0: 'k', 1: 'u', 5: 'k', 7: '', 9: 'u' };       // 7 was cleared: no mark
+  const seq = newSequence(list, marks, dice(3));
+  assert.deepEqual([...seq].sort((a, b) => a - b), list, 'every question is there once');
+  assert.deepEqual([...seq.slice(0, 8)].sort((a, b) => a - b), [2, 3, 4, 6, 7, 8, 10, 11], 'the eight without a mark come first');
+  assert.deepEqual([...seq.slice(8)].sort((a, b) => a - b), [0, 1, 5, 9], 'the four marked ones come after them');
+  assert.notDeepEqual(seq.slice(0, 8), [2, 3, 4, 6, 7, 8, 10, 11], 'the first group is shuffled');
+  assert.deepEqual(seq, newSequence(list, marks, dice(3)), 'the same source gives the same order');
+  assert.notDeepEqual(seq, newSequence(list, marks, dice(4)));
+  assert.deepEqual(newSequence(list, {}, dice(3)), shuffleList(list, dice(3)), 'nothing marked: a plain shuffle');
+  const all = Object.fromEntries(list.map(i => [i, 'k']));
+  assert.deepEqual(newSequence(list, all, dice(3)), shuffleList(list, dice(3)), 'everything marked: a plain shuffle');
+  assert.deepEqual(newSequence([], {}, dice(3)), []);
 });

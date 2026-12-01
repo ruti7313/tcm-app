@@ -1,5 +1,6 @@
 /* Questions screen. It opens straight on a card: a press turns it, "knew it" and "did not know" (or a swipe
-   to the right or to the left) mark it and move on. The practice options wait in a sheet at the bottom. */
+   to the right or to the left) mark it and move on. The questions come as one random sequence of the whole chapter;
+   the practice options (which questions, ordered sets instead, reset) wait in a sheet at the bottom. */
 import { A, ui, app, qa, ensure, score, save, render, parse, registerScreen, clearChapter } from './core.js';
 import { esc, nf, navbar, syncNotice, waitView, chapterHead, practiceBar, editBtn, editForm, figsHtml, md, doneBox, button, roundBtn, tag, strip, scoreBar,
   flipCard, turnCard, flipHint, extraBox, choiceList, replyBox, markBtns, dock, setResult, chapterTally, confirmBox,
@@ -16,7 +17,7 @@ const BIG = { kind: 'milk', big: true, wide: true, trail: true };       // the o
 
 /* View state only, nothing here is saved. */
 let filter = 'all';            // which questions, chosen in the options sheet; back to "all" on leaving the screen
-let mixed = false;             // random order: the whole chapter as one shuffled sequence. Kept while the app is open
+let mixed = true;              // random order, the default: the whole chapter as one shuffled sequence. Off gives ordered sets; the choice is kept while the app is open
 let sheetOpen = false;         // the options sheet is showing
 let sheetRises = false;        // the sheet was opened just now: this once it is drawn coming up
 let resetAsked = false;        // the sheet is asking before it clears the chapter's marks
@@ -52,6 +53,13 @@ export function shuffleList(list, rand = Math.random){
   return out;
 }
 
+/* The order of a new random sequence: first the questions that have no mark, shuffled among themselves, and after
+   them the ones already marked, shuffled among themselves. This is the one place that decides the order */
+export function newSequence(list, marks, rand = Math.random){
+  const open = list.filter(i => !marks[i]), marked = list.filter(i => !!marks[i]);
+  return [...shuffleList(open, rand), ...shuffleList(marked, rand)];
+}
+
 /* the first set that still has a question without a mark; the first set when all of them are complete */
 export function nextOpenSet(sets, marks){
   const at = sets.findIndex(set => set.some(i => !marks[i]));
@@ -70,6 +78,12 @@ export function chapterSets(total, marks){
   const next = sets.find(set => !set.done);
   if (next) next.next = true;
   return sets;
+}
+
+/* A random sequence that is in the middle keeps its place when she leaves practice, as long as the app stays open.
+   One that reached its end, a repeat of mistakes, and ordered sets do not: those start again from the marks */
+export function keepsPlace(s){
+  return !!s.mixed && !s.redo && s.sets.length === 1 && s.pos < s.sets[0].length;
 }
 
 /* What the back arrow can undo: the marks made in this visit, each with the mark the question had before it.
@@ -93,10 +107,14 @@ function quizMatchesFilter(mark, by){
    It opens on the first card of the first set that is not complete. */
 function quizSession(c){
   const old = ui.sess[c.num];
+  if (old && old.kept) {               // a random sequence that waited while she was away: it goes on, with the filter it was made with
+    old.kept = false;
+    if (old.mixed === mixed) filter = old.filter;
+  }
   if (old && old.filter === filter && old.mixed === mixed) return old;
   const marks = A(c.num);
   const list = qa(c.num).map((_, i) => i).filter(i => quizMatchesFilter(marks[i], filter));
-  const sets = mixed ? (list.length ? [shuffleList(list, quizRandom)] : []) : chunkSets(list);
+  const sets = mixed ? (list.length ? [newSequence(list, marks, quizRandom)] : []) : chunkSets(list);
   const si = nextOpenSet(sets, marks);
   const s = { filter, mixed, sets, si, pos: firstOpenAt(sets[si], marks), redo: null, undo: [] };
   ui.sess[c.num] = s;
@@ -144,22 +162,22 @@ function quizPlace({ c, s }){
 }
 
 const quizExit = c => roundBtn('x', 'יציאה מהתרגול', { href: `#summary-${c.num}` });
+const quizBackBtn = off => roundBtn('undo', 'חזרה לשאלה הקודמת', { attrs: { 'data-back': 1, disabled: off } });
 const quizOptionsBtn = () => roundBtn('sliders', 'אפשרויות תרגול', { attrs: { 'data-opts': 1, 'aria-haspopup': 'dialog' } });
 
 /* a question: the way out, "3 of 15", back to the question before (it undoes the mark made on it), and the options */
 function quizTop(v){
   const { c, s, cur } = v;
-  const back = roundBtn('undo', 'חזרה לשאלה הקודמת', { attrs: { 'data-back': 1, disabled: s.pos <= 0 } });
-  return practiceBar({ top: quizProgress(v), start: quizExit(c), end: back + quizOptionsBtn(),
+  return practiceBar({ top: quizProgress(v), start: quizExit(c), end: quizBackBtn(s.pos <= 0) + quizOptionsBtn(),
     spoken: 'שאלה', title: nf.format(s.pos + 1), small: `מתוך ${nf.format(cur.length)}`, sub: quizPlace(v) });
 }
 
-/* the end of a set: the way out and which set it was */
+/* the end of a set: the way out, which set it was, and back to its last question (it undoes the mark made on it) */
 function quizEndTop(v){
   const { c, s } = v, n = s.sets.length;
-  const start = quizExit(c), top = quizProgress(v);
-  if (!s.redo && !s.mixed && n > 1) return practiceBar({ top, start, title: `מנה ${nf.format(s.si + 1)}`, small: `מתוך ${nf.format(n)}` });
-  return practiceBar({ top, start, title: c.he, sub: s.redo ? 'חזרה' : s.mixed ? 'סדר אקראי' : '' });
+  const start = quizExit(c), top = quizProgress(v), end = quizBackBtn(false);
+  if (!s.redo && !s.mixed && n > 1) return practiceBar({ top, start, end, title: `מנה ${nf.format(s.si + 1)}`, small: `מתוך ${nf.format(n)}` });
+  return practiceBar({ top, start, end, title: c.he, sub: s.redo ? 'חזרה' : s.mixed ? 'סדר אקראי' : '' });
 }
 
 /* ---------- the question card ---------- */
@@ -226,10 +244,12 @@ function quizEditCard({ c }, { q }){
 }
 
 /* the thumb action. An open question: "knew it" and "did not know", before the card is turned and after it.
-   Multiple choice: show the answer without choosing, then mark; after a choice the question is marked, so move on */
+   Multiple choice: show the answer without choosing (then mark), or skip it with no mark; after a choice the
+   question is marked, so move on */
 function quizQuestionDock({ s, cur }, st){
   if (st.picked) return dock(button(s.pos >= cur.length - 1 ? 'לסיכום המנה' : 'השאלה הבאה', { ...BIG, orb: 'go', attrs: { 'data-step': 1 } }));
-  if (st.mcq && !st.done) return dock(button('להציג את התשובה בלי לבחור', { kind: 'ghost', wide: true, attrs: { 'data-reveal': st.i } }));
+  if (st.mcq && !st.done) return dock(button('להציג את התשובה בלי לבחור', { kind: 'ghost', attrs: { 'data-reveal': st.i } })
+    + button('לדלג', { kind: 'ghost', attrs: { 'data-step': 1 } }), { duo: true });
   return dock(markBtns(st), { two: true });
 }
 
@@ -340,7 +360,10 @@ function quizMove(s, by){
   quizScrollTop();
 }
 
-function quizStep(t, s){ quizMove(s, +t.dataset.step); }
+function quizStep(t, s){
+  quizMove(s, +t.dataset.step);
+  quizFocus('.flip-f [data-reveal]', '.choice', '#main');
+}
 
 /* back to the question before. A mark made on it in this visit is undone: the question gets back the mark it had
    before (or none), and opens on its question again. A mark from an earlier visit is left as it is */
@@ -579,11 +602,20 @@ function quizKey(e, r){
 }
 
 /* On leaving the page the visit is over: the next one starts from the marks as they are then, with all the
-   questions and with nothing to undo. Only the choice of random order stays, until the app is closed */
+   questions and with nothing to undo. What stays until the app is closed: the choice of random order, and a random
+   sequence that is in the middle. That one waits with its order and its place (and nothing to undo), so coming back
+   to the chapter goes on from the same question */
 function quizLeave(){
   filter = 'all';
   sheetOpen = resetAsked = false;
-  for (const store of [ui.sess, shown, ui.pick]) {
+  for (const num in ui.sess) {
+    const s = ui.sess[num];
+    if (!keepsPlace(s)) { delete ui.sess[num]; continue; }
+    s.kept = true;
+    s.undo = [];
+    s.at = null;
+  }
+  for (const store of [shown, ui.pick]) {
     for (const key in store) delete store[key];
   }
 }

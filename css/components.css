@@ -46,7 +46,7 @@
                     that marks, .to-k or .to-u shows the frame and the stamp. Nothing else is set from js.
                     .choices .choice (+ .ok .bad .dim) · .reply (+ .ok .bad)                         ui: choiceList(), replyBox()
                     .mark.k / .mark.u (with .glass)                                                  ui: markBtns()
-                    .dock (+ .two) .dock-in                                                          ui: dock()
+                    .dock (+ .two; .duo: a main button and a small one beside it) .dock-in           ui: dock()
                     .result .result-s .result-n .result-b · .confetti (the end of a set)             ui: setResult()
                     .tally .tally-h · .rounds (.done .next): the whole chapter, and its sets         ui: chapterTally()
    Bottom sheet     .scrim · .sheet (+ .rise) .sheet-in .sheet-g .sheet-h (a dialog: opaque, no blur)  ui: sheet(), trapTab()
@@ -482,6 +482,8 @@ details.ulist:not([open])::before,details.ulist:not([open])::after{content:none}
 .dock{position:fixed;inset-inline:0;bottom:0;z-index:9;padding:0 max(var(--s-16),env(safe-area-inset-right)) calc(var(--s-22) + env(safe-area-inset-bottom)) max(var(--s-16),env(safe-area-inset-left));pointer-events:none}
 .dock-in{display:grid;gap:var(--s-8);max-width:calc(var(--col) - var(--s-32));margin:0 auto;pointer-events:auto}
 .dock.two .dock-in{grid-template-columns:1fr 1fr}
+.dock.duo .dock-in{grid-template-columns:minmax(0,1fr) auto}
+.dock.duo .btn{padding-inline:var(--s-18)}
 /* content scrolls under the dock, so its clear glass is the deeper one: white text stays readable over a white card */
 .dock .glass:not(.milk),.dock .btn.ghost{background:var(--glass-deep)}
 .dock .glass,.dock .btn.milk,.dock .btn.ghost{-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}

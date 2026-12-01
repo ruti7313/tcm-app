@@ -286,9 +286,10 @@ export function markBtns({ i }){
   const one = (v, name, ic) => `<button class="mark ${v} glass" data-mark="${esc(i)}" data-v="${v}"><i aria-hidden="true">${icon(ic)}</i><span>${name}</span></button>`;
   return one('k', 'ידעתי', 'check') + one('u', 'לא ידעתי', 'x');
 }
-/* the floating action area at the bottom. html: one button, or two with two */
-export function dock(html, { two } = {}){
-  return `<div class="dock${two ? ' two' : ''}"><div class="dock-in">${html}</div></div>`;
+/* the floating action area at the bottom. html: one button; two equal ones with two; with duo, a main button and a
+   small one beside it */
+export function dock(html, { two, duo } = {}){
+  return `<div class="dock${two ? ' two' : ''}${duo ? ' duo' : ''}"><div class="dock-in">${html}</div></div>`;
 }
 /* the end of a set: a white card with confetti, a ring of how many she knew, and the figures as tags.
    title and sub are text. open: questions of the set she did not mark */
