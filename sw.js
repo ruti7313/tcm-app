@@ -1,5 +1,5 @@
 // Keeps the app screens available offline. The book content itself is stored in the app (IndexedDB), not here.
-const CACHE = 'tcm-shell-v7';
+const CACHE = 'tcm-shell-v8';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'fonts/heebo-hebrew-wght-normal.woff2', 'fonts/heebo-latin-wght-normal.woff2', 'fonts/heebo-latin-ext-wght-normal.woff2',
   'css/admin.css', 'css/base.css', 'css/components.css', 'css/home.css', 'css/quiz.css',

@@ -1,7 +1,8 @@
-/* The screens shown before the app starts: the first download of the content, loading the content file, and signing in. */
+/* The screens shown before the app starts: signing in, and the content coming down from the server. */
 import { api, USER_KEY, mergeProgress, readLocalProgress, writeLocalProgress } from './sync.js';
-import { installPack } from './pack.js';
-import { topBar, button, fileBtn, field, message, watchHead } from './ui.js';
+import { Store } from './store.js';
+import { downloadLatest, vnum } from './pack.js';
+import { topBar, button, field, message, watchHead } from './ui.js';
 
 const APP_NAME = 'לימוד רפואה סינית';
 /* title and intro sit on the backdrop; body is the page's card. The card carries data-head, so the bar with the
@@ -31,32 +32,40 @@ async function signIn(e){
   const fail = text => { status.innerHTML = errorNote(text); button.disabled = false; };
   status.textContent = 'בודקת…';
   button.disabled = true;
+  let r;
   try {
-    const r = await api({ action: 'login', code });
+    r = await api({ action: 'login', code });
     if (!r.ok) { fail(r.error === 'bad-code' ? 'הקוד לא נמצא. כדאי לבדוק אותו מול מה שקיבלת.' : 'משהו השתבש. אפשר לנסות שוב.'); return; }
     localStorage.setItem(USER_KEY, JSON.stringify({ code, name: r.name, admin: !!r.admin }));
     await writeLocalProgress(mergeProgress(readLocalProgress(), r.progress));
     localStorage.setItem('tcm-dirty', '1');
-    location.reload();
-  } catch (x) { fail('אין חיבור לאינטרנט. הכניסה הראשונה צריכה אינטרנט.'); }
+  } catch (x) { fail('אין חיבור לאינטרנט. הכניסה הראשונה צריכה אינטרנט.'); return; }
+  /* signing in brings the newest content. The marks are kept apart from the content, so they stay as they are.
+     A device with no content yet gets it when the page starts again (boot) */
+  const have = await Store.index().catch(() => null);
+  if (have && r.latest && vnum(r.latest.version) > vnum(have.version)) await fetchContent(code, true);
+  location.reload();
 }
 
-/* ---------- first load of the content ---------- */
-/* the content comes down by itself the first time the app opens on the site. Returns the line that shows the progress */
-export function firstDownload(){
-  showEntryPage('ברוכה הבאה', 'התוכן יורד למכשיר בפעם הראשונה. אחרי זה הכל נשמר במכשיר ועובד גם בלי אינטרנט.',
-    `<section class="card set" data-head><p class="status" id="firstStatus" aria-live="polite">מורידה את התוכן…</p></section>`);
+/* ---------- the content ---------- */
+function contentPage(title, intro, body){
+  showEntryPage(title, intro, `<section class="card set" data-head>${body}</section>`);
   return document.getElementById('firstStatus');
 }
-export function welcome(err){
-  showEntryPage('ברוכה הבאה', 'כדי להתחיל צריך לטעון פעם אחת את קובץ התוכן (קובץ שמסתיים ב-<span dir="ltr">.tcm</span>) שקיבלת. אחרי זה הכל נשמר במכשיר ועובד גם בלי אינטרנט.',
-    `<section class="card set" data-head>${fileBtn('בחירת קובץ התוכן', { id: 'firstFile', wide: true })}<div class="status set-note" id="firstStatus" aria-live="polite">${err ? errorNote(err) : ''}</div></section>`);
-  document.getElementById('firstFile').addEventListener('change', loadFirstContent);
+/* the page shown while the content comes down. Returns the line that shows the progress */
+export function firstDownload(updating){
+  return contentPage(updating ? 'מעדכנת את התוכן' : 'ברוכה הבאה',
+    updating ? 'יש תוכן מעודכן, והוא יורד עכשיו למכשיר. כל הסימונים שלך נשארים.' : 'התוכן יורד למכשיר בפעם הראשונה. אחרי זה הכל נשמר במכשיר ועובד גם בלי אינטרנט.',
+    `<p class="status" id="firstStatus" aria-live="polite">מורידה את התוכן…</p>`);
 }
-async function loadFirstContent(e){
-  const file = e.target.files[0], status = document.getElementById('firstStatus');
-  if (!file) return;
-  e.target.value = '';                   // so choosing the same file again, after a failure, starts again
-  try { await installPack(file, status); location.hash = ''; location.reload(); }
-  catch (x) { status.innerHTML = errorNote(x?.message || 'הטעינה נכשלה. אפשר לנסות שוב.'); }
+/* the content comes from the server with the learner's code. Answers whether it arrived */
+export async function fetchContent(code, updating){
+  try { await downloadLatest(code, firstDownload(updating)); return true; }
+  catch (x) { return false; }
+}
+/* there is no content on the device and it could not be brought: the page says so and offers to try again */
+export function noContent(text){
+  contentPage('ברוכה הבאה', 'התוכן עוד לא נמצא במכשיר.',
+    `<div class="status set-note" id="firstStatus" aria-live="polite">${errorNote(text)}</div>${button('לנסות שוב', { wide: true, attrs: { id: 'retry' } })}`);
+  document.getElementById('retry').addEventListener('click', () => location.reload());
 }
