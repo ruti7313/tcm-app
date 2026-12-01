@@ -444,9 +444,11 @@ details.ulist:not([open])::before,details.ulist:not([open])::after{content:none}
 .dock{position:fixed;inset-inline:0;bottom:0;z-index:9;padding:0 max(var(--s-16),env(safe-area-inset-right)) calc(var(--s-22) + env(safe-area-inset-bottom)) max(var(--s-16),env(safe-area-inset-left));pointer-events:none}
 .dock-in{display:grid;gap:var(--s-8);max-width:calc(var(--col) - var(--s-32));margin:0 auto;pointer-events:auto}
 .dock.two .dock-in{grid-template-columns:1fr 1fr}
-/* the count line is bare text on the backdrop. In a window too low for the card the page scrolls under the dock,
-   so there the line gets a dark pill and stays readable over a white card */
+/* the count line is bare text on the backdrop. Where the page can scroll under the dock (a window too low for the
+   card, or the "code stopped working" notice above the practice page) the line gets a dark pill, and stays readable
+   over a white card */
 .dock-note{grid-column:1/-1;justify-self:center;margin:0;padding:var(--s-4) var(--s-12);border-radius:var(--r-14);font-size:var(--fs-13);color:var(--on-bg);pointer-events:none}
+.notice+.wrap .dock-note{background:var(--glass-deep)}
 @media (max-height:520px){
   .dock-note{background:var(--glass-deep)}
 }
@@ -525,7 +527,7 @@ details.ulist:not([open])::before,details.ulist:not([open])::after{content:none}
 @media (prefers-reduced-transparency:reduce){
   .glass,.btn.ghost,.rbtn.glass,.sel select,.bar-in::before{background:var(--glass-solid)}
   .glass.milk,.btn.milk{background:var(--milk-solid)}
-  .glass.ink,.btn.fill,.rbtn.ink,.dock .glass:not(.milk),.dock .btn.ghost{background:var(--ink-solid)}
+  .glass.ink,.btn.fill,.rbtn.ink,.dock .glass:not(.milk),.dock .btn.ghost,.notice+.wrap .dock-note{background:var(--ink-solid)}
   .glass::after{content:none}
   .scrolled .bar-in::before,.dock .glass,.dock .btn.milk,.dock .btn.ghost,.lb{-webkit-backdrop-filter:none;backdrop-filter:none}
   .lb{background:var(--scrim-solid)}
@@ -540,7 +542,7 @@ details.ulist:not([open])::before,details.ulist:not([open])::after{content:none}
 @media (prefers-contrast:more){
   .glass,.btn.ghost,.rbtn.glass,.sel select,.bar-in::before{background:var(--glass-solid)}
   .glass.milk,.btn.milk{background:var(--milk-solid)}
-  .glass.ink,.btn.fill,.rbtn.ink,.dock .glass:not(.milk),.dock .btn.ghost{background:var(--ink-solid)}
+  .glass.ink,.btn.fill,.rbtn.ink,.dock .glass:not(.milk),.dock .btn.ghost,.notice+.wrap .dock-note{background:var(--ink-solid)}
   .glass::after{content:none}
   .scrolled .bar-in::before,.dock .glass,.dock .btn.milk,.dock .btn.ghost,.lb{-webkit-backdrop-filter:none;backdrop-filter:none}
   .lb{background:var(--scrim-solid)}

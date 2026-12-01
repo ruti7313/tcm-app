@@ -16,8 +16,8 @@ import './admin.js';
   catch (e) { welcome('הדפדפן לא מאפשר שמירה במכשיר. אם זה מצב גלישה בסתר, כדאי לפתוח חלון רגיל. במחשב עדיף כרום או אדג׳.'); return; }
   const hosted = /^https?:$/.test(location.protocol);
   if (!idx && hosted) {
-    /* the page shows before the download starts: on a slow line the content takes a while to arrive */
-    try { const status = firstDownload(); const r = await fetch('content.tcm', { cache: 'no-store' }); if (r.ok) { await installPack(await r.blob(), status); idx = await Store.index(); } } catch (e) {}
+    /* a site that carries the content: the page shows as soon as the file answers, while it comes down and is installed */
+    try { const r = await fetch('content.tcm', { cache: 'no-store' }); if (r.ok) { const status = firstDownload(); await installPack(await r.blob(), status); idx = await Store.index(); } } catch (e) {}
   }
   if (!idx) { welcome(); return; }
   if (HAS_SERVER && !getUser()) { loginScreen(); return; }
