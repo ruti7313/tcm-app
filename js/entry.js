@@ -1,20 +1,25 @@
 /* The two screens shown before the app starts: loading the content file, and signing in. */
 import { api, USER_KEY, mergeProgress, readLocalProgress, writeLocalProgress } from './sync.js';
 import { installPack } from './pack.js';
+import { topBar, button, field, message, watchHead } from './ui.js';
 
+const APP_NAME = 'לימוד רפואה סינית';
+/* title and intro sit on the backdrop; body is the page's card. The card carries data-head, so the bar with the
+   app's name shows only when the card scrolls up to it. These pages are drawn outside render(): they call watchHead() */
 function showEntryPage(title, intro, body){
-  document.getElementById('app').innerHTML = `<header class="bar"><div class="bar-in"><span class="bar-t">לימוד רפואה סינית</span></div></header>
-  <main id="main" class="wrap welcome" tabindex="-1"><h1 class="large">${title}</h1>
+  document.getElementById('app').innerHTML = `${topBar({ title: APP_NAME })}
+  <main id="main" class="wrap welcome" tabindex="-1"><span class="eyebrow">${APP_NAME}</span><h1 class="large">${title}</h1>
   <p class="sub">${intro}</p>
   ${body}</main>`;
+  watchHead();
 }
+const errorNote = text => message({ kind: 'err', text });
 
 /* ---------- signing in ---------- */
 export function loginScreen(msg){
   showEntryPage('כניסה', 'מקלידים את קוד הכניסה האישי שקיבלת מרותי. צריך לעשות את זה רק פעם אחת בכל מכשיר.',
-    `<form class="card set" id="loginForm"><label class="lbl" for="code">קוד כניסה</label>
-  <input id="code" name="code" class="inp" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" required>
-  <button class="btn fill" type="submit">כניסה</button><p class="status" id="loginStatus" aria-live="polite">${msg || ''}</p></form>`);
+    `<form class="card set" id="loginForm" data-head>${field({ id: 'code', label: 'קוד כניסה', attrs: { autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', dir: 'ltr', required: true } })}
+  ${button('כניסה', { wide: true, attrs: { type: 'submit' } })}<div class="status set-note" id="loginStatus" aria-live="polite">${msg ? errorNote(msg) : ''}</div></form>`);
   document.getElementById('code').focus();
   document.getElementById('loginForm').addEventListener('submit', signIn);
 }
@@ -23,7 +28,7 @@ async function signIn(e){
   const form = e.currentTarget, button = form.querySelector('button'), status = document.getElementById('loginStatus');
   const code = form.elements.code.value.trim();
   if (!code) return;
-  const fail = text => { status.textContent = text; button.disabled = false; };
+  const fail = text => { status.innerHTML = errorNote(text); button.disabled = false; };
   status.textContent = 'בודקת…';
   button.disabled = true;
   try {
@@ -39,7 +44,7 @@ async function signIn(e){
 /* ---------- first load of the content file ---------- */
 export function welcome(err){
   showEntryPage('ברוכה הבאה', 'כדי להתחיל צריך לטעון פעם אחת את קובץ התוכן (קובץ שמסתיים ב-<span dir="ltr">.tcm</span>) שקיבלת. אחרי זה הכל נשמר במכשיר ועובד גם בלי אינטרנט.',
-    `<section class="card set"><label class="btn fill file">בחירת קובץ התוכן<input type="file" id="firstFile"></label><p class="status" id="firstStatus" aria-live="polite">${err || ''}</p></section>`);
+    `<section class="card set" data-head><label class="btn fill wide file"><span>בחירת קובץ התוכן</span><input type="file" id="firstFile"></label><div class="status set-note" id="firstStatus" aria-live="polite">${err ? errorNote(err) : ''}</div></section>`);
   document.getElementById('firstFile').addEventListener('change', loadFirstContent);
 }
 async function loadFirstContent(e){
@@ -47,5 +52,5 @@ async function loadFirstContent(e){
   if (!file) return;
   e.target.value = '';                   // so choosing the same file again, after a failure, starts again
   try { await installPack(file, status); location.hash = ''; location.reload(); }
-  catch (x) { status.textContent = x?.message || 'הטעינה נכשלה. אפשר לנסות שוב.'; }
+  catch (x) { status.innerHTML = errorNote(x?.message || 'הטעינה נכשלה. אפשר לנסות שוב.'); }
 }
