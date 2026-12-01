@@ -34,7 +34,10 @@
 .bank-stage{position:relative;transform:translateZ(0);overflow:hidden;border-radius:var(--r-24);border:var(--line) dashed var(--on-bg-line)}
 .bank-stage.top{min-height:148px}
 .bank-stage.low{min-height:132px}
-.bank-stage.low.tall{min-height:150px}
+.bank-stage.sheet-st{min-height:520px}
+/* a card as it looks in the middle of a swipe: in the app the screen sets --drag from the finger */
+.bank-drag-k .flip{--drag:64}
+.bank-drag-u .flip{--drag:-64}
 .bank-two{display:grid;gap:var(--s-16)}
 @media (min-width:700px){
   .bank-two{grid-template-columns:1fr 1fr;align-items:start}
@@ -77,6 +80,7 @@ const QUESTION = 'שאלה לדוגמה: איך נראית שאלה באורך �
 const OPTIONS = ['תשובה אפשרית ראשונה', 'תשובה אפשרית שנייה', 'תשובה אפשרית שלישית, ארוכה יותר, כדי לראות שבירה לשתי שורות', 'תשובה אפשרית רביעית'];
 const answer = '<p>תשובה לדוגמה. שניים או שלושה משפטים שמסבירים את העיקר.</p>';
 const marks = ['k', 'k', 'u', '', '', '', '', '', '', '', '', '', '', '', ''];
+const practiceEnd = first => U.roundBtn('undo', 'חזרה לשאלה הקודמת', { attrs: { disabled: first } }) + U.roundBtn('sliders', 'אפשרויות תרגול');
 
 /* ---- the sections ---- */
 const palette = ['lavender', 'wine', 'brick', 'indigo', 'coral', 'blush', 'white', 'black', 'green'];
@@ -94,9 +98,11 @@ const buttons = sec('כפתורים ותגיות',
   + lab('עם עיגול בהתחלה או בסוף, קטן, גדול, לא פעיל', '.lead · .trail · .sm · .big · disabled')
   + row(U.button('לקרוא את התקציר', { orb: 'go' }) + U.button('קטן', { kind: 'tint', sm: true }) + U.button('קישור', { kind: 'ghost', sm: true, href: '#main' }) + U.button('לא פעיל', { attrs: { disabled: true } }) + U.button('לא פעיל', { kind: 'ghost', sm: true, attrs: { disabled: true } }))
   + lab('גדול ורחב, לפעולה הראשית בתחתית המסך', '.btn.milk.big.wide.trail')
-  + U.button('להפוך לתשובה', { kind: 'milk', big: true, wide: true, orb: 'flip', trail: true })
-  + lab('כפתור עגול: זכוכית, גרדיאנט, לבן, בלי רקע, לא פעיל', '.rbtn')
-  + row(U.roundBtn('gear', 'הגדרות') + U.roundBtn('go', 'מעבר לפרק', { kind: 'orb' }) + U.roundBtn('zoom', 'הגדלה', { kind: '' }) + U.roundBtn('x', 'סגירה', { kind: 'plain' }) + U.roundBtn('back', 'חזרה', { attrs: { disabled: true } }))
+  + U.button('לחזור על 5 שלא ידעתי', { kind: 'milk', big: true, wide: true, orb: 'redo', trail: true })
+  + lab('טקסט בלבד: קישור על הרקע, ופעולת מחיקה על משטח בהיר', '.btn.link · .btn.link.danger')
+  + row(U.button('חזרה לפרק', { kind: 'link', href: '#main' })) + `<div class="card">${row(U.button('איפוס הסימונים בפרק', { kind: 'link danger' }))}</div>`
+  + lab('כפתור עגול: זכוכית, גרדיאנט, לבן, אפור, בלי רקע, לא פעיל', '.rbtn')
+  + row(U.roundBtn('gear', 'הגדרות') + U.roundBtn('go', 'מעבר לפרק', { kind: 'orb' }) + U.roundBtn('zoom', 'הגדלה', { kind: '' }) + U.roundBtn('flip', 'חזרה לשאלה', { kind: 'soft' }) + U.roundBtn('x', 'סגירה', { kind: 'plain' }) + U.roundBtn('undo', 'חזרה', { attrs: { disabled: true } }))
   + lab('תגיות על כרטיס: רגילה, מקווקוות, כהה, ידעתי בשלוש רמות', '.tag · .dash · .ink · .k · .mid · .u')
   + `<div class="card">${row(U.tag('שאלה') + U.tag('בהכנה', 'dash') + U.tag('1 מתוך 13', 'ink') + U.scoreTag(92, 'hi') + U.scoreTag(64, 'mid') + U.scoreTag(25, 'lo') + U.tag('לא ידעתי', 'u'))}</div>`
   + lab('תגית על הרקע', '.tag.on-bg') + row(U.tag('סוף מנה 1 מתוך 8', 'on-bg')));
@@ -113,8 +119,12 @@ const bars = sec('סרגל עליון',
   + stage('top scrolled', U.topBar({ start: U.backBtn('כל הפרקים', '#main'), title: 'פרק לדוגמה שני, עם שם ארוך יותר שנחתך', sub: 'פרק 2', below: U.viewSwitch(2, 'quiz', { k: 9, u: 3, total: 15 }) }))
   + lab('עמוד בלי כרטיס כותרת (הגדרות, ניהול): הכותרת עצמה נושאת data-head, והסרגל מציג אותה אחרי גלילה', 'h1.large[data-head]')
   + stage('top scrolled', U.topBar({ start: U.backBtn('כל הפרקים', '#main'), title: 'הגדרות' }))
-  + lab('ראש מסך התרגול: בלי סרגל. פס המנה, יציאה, שם הפרק והמנה', '.pbar')
-  + U.practiceBar({ top: U.strip(marks, 3, { jump: true }), start: U.roundBtn('x', 'יציאה מהתרגול', { kind: 'orb' }), title: 'פרק לדוגמה שני, עם שם ארוך יותר שנחתך', sub: 'מנה 1 מתוך 8' }));
+  + lab('ראש מסך התרגול: בלי סרגל. פס המנה, יציאה, המקום במנה, חזרה לשאלה הקודמת ואפשרויות', '.pbar')
+  + U.practiceBar({ top: U.strip(marks, 3, { jump: true }), start: U.roundBtn('x', 'יציאה מהתרגול'), end: practiceEnd(false), spoken: 'שאלה', title: '4', small: 'מתוך 15', sub: 'פרק לדוגמה שני, עם שם ארוך יותר שנחתך · מנה 1' })
+  + lab('בשאלה הראשונה אין לאן לחזור; ברצף ארוך (סדר אקראי) פס רציף במקום מקטעים', '.pbar .pline.on-bg')
+  + U.practiceBar({ top: U.scoreBar({ k: 30, u: 9, total: 117 }, { onBg: true, of: 'שאלות' }), start: U.roundBtn('x', 'יציאה מהתרגול'), end: practiceEnd(true), spoken: 'שאלה', title: '1', small: 'מתוך 117', sub: 'פרק לדוגמה · סדר אקראי' })
+  + lab('בסוף מנה: יציאה ושם המנה בלבד')
+  + U.practiceBar({ top: U.strip(marks.map((m, j) => j < 11 ? 'k' : 'u'), 15, { jump: true }), start: U.roundBtn('x', 'יציאה מהתרגול'), title: 'מנה 1', small: 'מתוך 8' }));
 
 const stacks = sec('כרטיס ערימה',
   lab('בית: ממשיכים מכאן', '.stack')
@@ -151,21 +161,35 @@ const summary = sec('תקציר',
   + U.unitCard({ i: 1, total: 13, title: 'XX-1 Shili', body: U.pointBox(point), page: '15', ref: 'ch1-u02', edit: pencil })
   + lab('סוף הפרק', '.donebox') + U.doneRow({ num: 91, done: false, label: 'פרק לדוגמה' }) + U.doneRow({ num: 92, done: true, label: 'פרק לדוגמה' }));
 
-const face = (kind, body) => `<div class="flip-h">${U.tag(kind)}</div>${body}`;
+const face = (kind, body, tools = '') => `<div class="flip-h">${U.tag(kind)}${tools}</div>${body}`;
 const front = face('שאלה', `<p class="flip-q">${QUESTION}</p>${U.flipHint()}`);
-const back = face('תשובה', `<p class="flip-r">${QUESTION}</p><div class="prose">${answer}</div>${U.extraBox('<p>הסבר מורחב לדוגמה, שנפתח במקום.</p>')}`);
+const back = face('תשובה', `<div class="prose">${answer}</div>${U.extraBox('<p>הסבר מורחב לדוגמה, שנפתח במקום.</p>')}`, U.roundBtn('flip', 'חזרה לשאלה', { kind: 'soft' }));
 const mcq = done => face('בחירה מרובה', `<p class="flip-q sm">${QUESTION}</p>${U.choiceList({ i: 3, options: OPTIONS, correct: 2, pick: done ? 0 : null, done })}${done ? U.replyBox({ label: 'לא נכון', kind: 'bad', html: answer }) : ''}`);
+const sheetBody = asked => `<h3>אילו שאלות</h3>${U.pickGrid({ name: 'bank-filter', label: 'אילו שאלות', value: 'all', options: [{ value: 'all', text: 'כל השאלות', count: 117 }, { value: 'open', text: 'שלא סימנתי', count: 102 }, { value: 'u', text: 'שלא ידעתי', count: 4 }, { value: 'k', text: 'שידעתי', count: 11 }] })}
+  <h3>מנה</h3>${U.ctlRow('מנה 1 מתוך 8', U.roundBtn('back', 'המנה הקודמת', { kind: 'soft', attrs: { disabled: true } }) + U.roundBtn('next', 'המנה הבאה', { kind: 'soft' }))}
+  <h3>סדר</h3>${U.switchRow('סדר אקראי', asked)}
+  ${asked ? U.confirmBox({ text: 'למחוק את כל הסימונים בפרק הזה?', yes: { label: 'כן, לאפס' }, no: { label: 'ביטול' } }) : U.button('איפוס הסימונים בפרק', { kind: 'link danger', wide: true })}`;
+const sets = [{ done: true }, { next: true }, {}, {}, {}, {}, {}, {}];
 const quiz = sec('שאלות',
-  lab('קלף שאלה. הכפתור הופך אותו', '.flip')
-  + `<div class="bank-two"><div>${U.flipCard({ front, back })}${row(U.button('להפוך את הקלף', { kind: 'ghost', sm: true, attrs: { 'data-turn': 1 } }))}</div><div>${U.flipCard({ front, back, on: true })}</div></div>`
+  lab('כרטיס שאלה: צד השאלה וצד התשובה. הקשה על הכרטיס הופכת אותו; הרצועה בתחתית השאלה והכפתור העגול בתשובה הם הכפתורים של ההיפוך', '.flip · .flip-hint')
+  + `<div class="bank-two"><div>${U.flipCard({ front, back, tap: true })}${row(U.button('להפוך את הכרטיס', { kind: 'ghost', sm: true, attrs: { 'data-turn': 1 } }))}</div><div>${U.flipCard({ front, back, on: true, tap: true })}</div></div>`
+  + lab('באמצע החלקה: ימינה "ידעתי", שמאלה "לא ידעתי". הכרטיס נוטה עם האצבע; המסגרת והחותמת מופיעות מהמרחק שבו שחרור מסמן', '.flip.swipe.drag · .to-k · .to-u · .flip-stamp')
+  + `<div class="bank-two"><div class="bank-drag-k">${U.flipCard({ front, back, on: true, swipe: true, state: 'drag to-k' })}</div><div class="bank-drag-u">${U.flipCard({ front, back, swipe: true, state: 'drag to-u' })}</div></div>`
   + lab('שאלת בחירה: לפני בחירה, ואחרי בחירה שגויה עם בועת תשובה', '.choices .choice · .reply')
   + `<div class="bank-two"><div>${U.flipCard({ front: mcq(false) })}</div><div>${U.flipCard({ front: mcq(true) })}</div></div>`
   + lab('בועת תשובה: רגילה, נכון', '.reply') + `<div class="card">${U.replyBox({ html: answer })}${U.replyBox({ label: 'נכון', kind: 'ok', html: answer })}</div>`
-  + lab('שורת ניווט בין שאלות: בהתחלה, באמצע, בשאלה האחרונה, ובשאלה האחרונה כשיש אחריה סיכום', '.steps') + U.stepRow({ pos: 0, total: 15 }) + U.stepRow({ pos: 2, total: 15 }) + U.stepRow({ pos: 14, total: 15 }) + U.stepRow({ pos: 14, total: 15, toEnd: true })
-  + lab('אזור הפעולה בתחתית: פעולה אחת', '.dock') + stage('low', U.dock(U.button('להפוך לתשובה', { kind: 'milk', big: true, wide: true, orb: 'flip', trail: true })))
-  + lab('ידעתי / לא ידעתי, עם שורת הספירה; "לא ידעתי" מסומן', '.dock.two .mark') + stage('low tall', U.dock(U.markBtns({ i: 3, mark: 'u' }), { two: true, note: 'במנה עד עכשיו: ידעתי 2 · לא ידעתי 1' }))
-  + lab('סיכום מנה', '.result') + U.setResult({ title: 'סוף מנה 1 מתוך 8', k: 8, u: 5, open: 2, total: 15, action: U.button('לחזור על 5 שלא ידעתי', { kind: 'milk', wide: true, orb: 'redo', trail: true }) })
-  + U.setResult({ title: 'סוף השאלות', k: 15, u: 0, total: 15 }));
+  + lab('אזור הפעולה בתחתית: ידעתי / לא ידעתי. כל אחד מסמן ועובר לשאלה הבאה', '.dock.two .mark') + stage('low', U.dock(U.markBtns({ i: 3 }), { two: true }))
+  + lab('אזור הפעולה בתחתית בשאלת בחירה: פעולה אחת', '.dock') + stage('low', U.dock(U.button('להציג את התשובה בלי לבחור', { kind: 'ghost', wide: true })))
+  + stage('low', U.dock(U.button('השאלה הבאה', { kind: 'milk', big: true, wide: true, orb: 'go', trail: true })))
+  + lab('סוף מנה: כרטיס לבן עם קונפטי וטבעת, ואחריו הפרק כולו עם שורת המנות', '.result · .confetti · .ring.wide · .tally · .rounds')
+  + U.setResult({ title: 'סיימת את מנה 1', sub: 'פרק לדוגמה', k: 11, u: 4, total: 15 }) + U.chapterTally({ k: 11, u: 4, total: 117 }, sets)
+  + lab('סוף מנה: הכול ידעתי; ומנה שנשארו בה שאלות בלי סימון. פרק עם מנה אחת מוצג בלי שורת מנות')
+  + `<div class="bank-two"><div>${U.setResult({ title: 'סיימת את השאלות', sub: 'פרק לדוגמה', k: 15, u: 0, total: 15 })}</div><div>${U.setResult({ title: 'סיימת את החזרה', sub: 'פרק לדוגמה', k: 1, u: 2, open: 2, total: 5 })}${U.chapterTally({ k: 9, u: 3, total: 12 }, [{ done: true }])}</div></div>`);
+
+const sheets = sec('חלון תחתון',
+  lab('אפשרויות תרגול: בחירה אחת מכמה עם מספר, שורה עם פקדים, מתג, ופעולת מחיקה. החלון אטום ולא מטשטש; מה שמאחוריו רק מוחשך', '.scrim · .sheet · .picks .pick · .ctl · .switch')
+  + stage('sheet-st', U.sheet({ title: 'אפשרויות תרגול', body: sheetBody(false) }))
+  + lab('המתג דולק, ושאלת האישור לפני איפוס') + stage('sheet-st', U.sheet({ title: 'אפשרויות תרגול', body: sheetBody(true) })));
 
 const forms = sec('הודעות וטפסים',
   lab('הודעה: עדכון תוכן (עם שורת מצב מתחת), הצלחה, שגיאת סנכרון, מידע, טעינה, ושם ארוך בלי רווחים', '.banner · .ok · .err · .info · .wait')
@@ -174,17 +198,15 @@ const forms = sec('הודעות וטפסים',
   + U.message({ kind: 'ok', title: 'שםארוךמאודבלירווחיםשלאנשברבשוםמקוםלדוגמהבלבדעודועודועוד נוספה', text: 'הקוד שלה:', action: U.tag('tcm-xxxxxxxx', 'ink') })
   + U.message({ kind: 'ok', text: 'התוכן עודכן. ההתקדמות שלך נשמרה.' })
   + U.message({ kind: 'err', text: 'הקוד שלך כבר לא פעיל. ההתקדמות נשמרת רק במכשיר הזה.', action: U.button('יש לי קוד חדש', { kind: 'tint', sm: true }) })
-  + lab('שדה, תיבת טקסט ותפריט בחירה בתוך כרטיס', '.lbl .inp .ta · .sel')
+  + lab('שדה ותיבת טקסט בתוך כרטיס', '.lbl .inp .ta')
   + `<form class="card set"><h2>טופס לדוגמה</h2>${U.field({ id: 'bank-code', label: 'קוד כניסה', attrs: { dir: 'ltr', autocomplete: 'off', placeholder: 'tcm-xxxxxxxx' } })}${U.field({ id: 'bank-notes', label: 'הערה', area: true, value: 'טקסט לדוגמה' })}
-     <div class="acts">${U.selectMenu({ name: 'bank-a', label: 'בחירה לדוגמה', value: 'b', options: [['a', 'אפשרות ראשונה'], ['b', 'אפשרות שנייה'], ['c', 'אפשרות שלישית']] })}</div>
      <div class="acts">${U.button('שמירה')}${U.button('ביטול', { kind: 'tint' })}</div><p class="status">שורת מצב: שומרת…</p></form>`
-  + lab('תפריט בחירה על הרקע', '.sel') + row(U.selectMenu({ name: 'bank-b', label: 'סינון שאלות', value: 'all', options: [['all', 'כל השאלות (117)'], ['u', 'שלא ידעתי (7)']] }) + U.selectMenu({ name: 'bank-c', label: 'בחירת מנה', value: 1, options: [[1, 'מנה 1 מתוך 8'], [2, 'מנה 2 מתוך 8']] }))
   + lab('שאלת אישור', '.ask') + U.confirmBox({ text: 'למחוק את כל הסימונים בפרק הזה?', yes: { label: 'כן, לאפס' }, no: { label: 'ביטול' } }));
 
 const lightbox = sec('הגדלת איור', lab('לחיצה על האיור פותחת אותו מוגדל; לחיצה נוספת מציגה אותו בגודל מלא. Escape סוגר', '.fig · .lb') + `<div class="card">${U.figsHtml(figs)}</div>`);
 
 document.getElementById('main').innerHTML = `<h1 class="large">בנק הרכיבים</h1><p class="sub">כל רכיב של האפליקציה, בכל המצבים שלו. הטקסטים כאן לדוגמה בלבד.</p>`
-  + materials + buttons + bars + stacks + progress + parts + summary + quiz + forms + lightbox
+  + materials + buttons + bars + stacks + progress + parts + summary + quiz + sheets + forms + lightbox
   + `<p class="foot">טקסט ישירות על הרקע, עם <a href="#main">קישור</a>.</p>`;
 document.getElementById('bank-status').textContent = 'מורידה את העדכון… 2 מתוך 5';
 U.initUi();

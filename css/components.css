@@ -8,10 +8,10 @@
                     Reading text always sits on .card. Only .bar, .dock and .lb blur what is behind them.
                     White text belongs on the backdrop, .glass and .glass.ink; dark text on .card and .glass.milk.
    Buttons          .btn + .fill (primary, dark) · .tint (secondary, white) · .milk (milky, on the backdrop) · .ghost (clear)
-                    · .soft (grey, inside a card) · .danger · .sm · .big · .wide
+                    · .soft (grey, inside a card) · .danger · .link (text only; .link.danger is red text) · .sm · .big · .wide
                     · .lead / .trail (an orb at the start / end)                                     ui: button()
                     .file (a label.btn that holds a file input, and shows the focus ring for it)     ui: fileBtn()
-                    .rbtn round button + .glass · .ink · .orb · .plain                               ui: roundBtn()
+                    .rbtn round button + .glass · .ink · .orb · .plain · .soft                       ui: roundBtn()
                     .tag + .dash · .ink · .k · .mid · .u · .on-bg                                    ui: tag(), scoreTag()
    Top of the page  .bar .bar-in .bar-r .bar-s .bar-l .bar-t .bar-e · .back                          ui: topBar(), backBtn(), navbar()
                     html.has-head / html.scrolled are set by watchHead(): a page with a head ([data-head]) starts
@@ -22,14 +22,16 @@
                     A text button at the end of the bar (.bar-e .btn) shows only while the bar is loose.
                     render() calls watchHead() through afterRender(); a page drawn any other way (the sign-in
                     and welcome pages) calls watchHead() itself.
-                    .pbar .pbar-t (the top of practice: no bar, only the way out and where she is)   ui: practiceBar()
+                    .pbar .pbar-s .pbar-t .pbar-e (the top of practice: no bar. The way out, the place,
+                    and the buttons at the end)                                                      ui: practiceBar()
                     .seg (summary / questions switch; dark in the bar, light inside a card)          ui: viewSwitch()
    Stacked card     .stack .stack-b .stack-c .stack-h .stack-n                                       ui: stackCard(), chapterHead(), chapterNums()
    Progress         .meters .meter .meter-l .meter-t (a track with a knob)                           ui: meters()
-                    .pline (+ .mini; its bars .k .u) · .pline-l (labels .k .u .o)                    ui: scoreBar(), pline()
+                    .pline (+ .mini, .on-bg; its bars .k .u) · .pline-l (labels .k .u .o; + .on-bg)  ui: scoreBar(), pline()
                     .strip (one segment per question: .k .u .cur)                                    ui: strip()
                     .ring (svg: .trk .val; .thick is the small filled one in a tag) · .ringed (a ring around a number)
-                    ui: ring(), ringNum()
+                    · .ring.wide (.val knew, .miss did not know: the large ring at the end of a set)
+                    ui: ring(), ringNum(), scoreRing()
    Parts, chapters  .part .part-h .part-t .part-c (a pill when closed, a container when open)        ui: partBox()
                     .chaps .chap (+ .next .idle) .chap-link .chap-tx .chap-next .chap-f · .pg        ui: chapterItem(), chLabel()
                     .ck (.box) the round "learned" checkbox                                          ui: checkMark(), check()
@@ -37,14 +39,22 @@
                     · .quote · .words .word · .apoint .apoint-h · .ulist (+ .side) · .donebox .done-l
                     ui: unitCard(), prose(), md(), inl(), pointList(), noteBox(), clinicBox(), dataTable(), figsHtml(),
                         quoteBox(), wordTags(), pointBox(), unitList(), doneRow(), doneBox(), waitView()
-   Questions        .flip (+ .on, .turn, .fit, .tap) .flip-in .flip-f .flip-b .flip-h .flip-q (.sm) .flip-r .flip-hint · .extra
+   Questions        .flip (+ .on, .turn, .fit, .tap) .flip-in .flip-f .flip-b .flip-h .flip-q (.sm) .flip-hint · .extra
                     ui: flipCard(), turnCard(), flipHint(), extraBox()
+                    A card that can be swiped: .flip.swipe, and .flip-sw with .flip-stamp (.k .u) over it. While a finger drags it the
+                    screen sets the number --drag on the card (pixels, from the finger) and .drag; past the distance
+                    that marks, .to-k or .to-u shows the frame and the stamp. Nothing else is set from js.
                     .choices .choice (+ .ok .bad .dim) · .reply (+ .ok .bad)                         ui: choiceList(), replyBox()
-                    .mark.k / .mark.u (with .glass) · .steps .steps-p                                ui: markBtns(), stepRow()
-                    .dock (+ .two) .dock-in .dock-note                                               ui: dock()
-                    .result .result-n .result-c .result-b (.k .u .o)                                 ui: setResult()
-   Messages, forms  .banner (+ .ok .err .info .wait) .banner-tx .banner-st · .lbl .inp .ta · .sel · .ask · .status
-                    ui: message(), syncNotice(), field(), selectMenu(), confirmBox()
+                    .mark.k / .mark.u (with .glass)                                                  ui: markBtns()
+                    .dock (+ .two) .dock-in                                                          ui: dock()
+                    .result .result-s .result-n .result-b · .confetti (the end of a set)             ui: setResult()
+                    .tally .tally-h · .rounds (.done .next): the whole chapter, and its sets         ui: chapterTally()
+   Bottom sheet     .scrim · .sheet (+ .rise) .sheet-in .sheet-g .sheet-h (a dialog: opaque, no blur)  ui: sheet(), trapTab()
+                    .picks .pick (a choice of one, with a count) · .ctl .ctl-e (a row: a label and its controls)
+                    · .switch (inside a .ctl that is a button with role="switch")
+                    ui: pickGrid(), ctlRow(), switchRow()
+   Messages, forms  .banner (+ .ok .err .info .wait) .banner-tx .banner-st · .lbl .inp .ta · .ask · .status
+                    ui: message(), syncNotice(), field(), confirmBox()
                     .edit-b .edit-f (wording fixes, admin only)                                      ui: editBtn(), editForm()
    Figure lightbox  .lb (+ .zoomed) .lb-scroll .lb-x                                                 ui: initUi() wires every .fig on the page
    Page             .wrap · .rd .col (reading column with a side list) · .large .sub .eyebrow .foot · .acts · .set · .notice
@@ -57,7 +67,7 @@
      summary.css  .unit → .ucard · .uid → .ucard-n and .pg · .txt → .prose · .kp → .pts · .clin → .clinic
                   · .terms/.term → .words/.word · .pt → .apoint · .toc/.toc-m → .ulist.side/.ulist
      quiz.css     .qcard → .flip · .opts/.opt → .choices/.choice · .ans/.more → .reply/.extra · .mk → .mark
-                  · .dots → .strip · .qbar/.qb-nav/.qb-main → .dock/.steps · .qend → .result · .reset → .ask
+                  · .dots → .strip · .qbar/.qb-main → .dock (.qb-nav, previous / next, is gone) · .qend → .result · .reset → .ask
                   · .qz-top/.qz-name → .pbar/.pbar-t
      settings.css .file → .btn.file
 */
@@ -75,7 +85,7 @@ summary,label,[role="button"]{touch-action:manipulation}
 .empty{color:var(--label-2)}
 .muted{color:var(--label-3);font-size:var(--fs-14)}
 /* the focus ring is white on the backdrop and the accent colour inside a light surface */
-:where(.card,.glass.milk,.chaps,.banner,.ask,.donebox,.ulist ol) *{--focus:var(--focus-on-light)}
+:where(.card,.glass.milk,.chaps,.banner,.ask,.donebox,.ulist ol,.sheet-in) *{--focus:var(--focus-on-light)}
 
 /* ---------- materials ---------- */
 .glass{position:relative;isolation:isolate;color:var(--on-bg);background:var(--glass);box-shadow:var(--glass-shadow)}
@@ -100,6 +110,8 @@ summary,label,[role="button"]{touch-action:manipulation}
 .btn.ghost{background:var(--glass);color:var(--on-bg);box-shadow:var(--glass-shadow)}
 .btn.soft{background:var(--fill);color:var(--label)}
 .btn.danger{background:var(--red);color:var(--on-strong)}
+.btn.link{min-height:var(--tap);background:transparent;color:inherit;font-size:var(--fs-15);text-decoration:underline;text-underline-offset:3px}
+.btn.link.danger{color:var(--red);text-decoration:none}
 .btn.sm{min-height:var(--h-btn-sm);padding:0 var(--s-18);border-radius:var(--r-22);font-size:var(--fs-15)}
 .btn.big{min-height:var(--h-btn-big);border-radius:var(--r-32);font-weight:var(--fw-600);font-size:var(--fs-17)}
 .btn.wide{display:flex;width:100%}
@@ -119,6 +131,7 @@ summary,label,[role="button"]{touch-action:manipulation}
 .rbtn.ink{background:var(--ink);color:var(--on-strong);box-shadow:var(--ink-shadow)}
 .rbtn.orb{background:var(--orb);color:var(--on-strong);box-shadow:var(--shadow-orb)}
 .rbtn.plain{background:transparent;color:inherit;box-shadow:none}
+.rbtn.soft{background:var(--fill);box-shadow:none}
 .tag{display:inline-flex;align-items:center;gap:var(--s-6);min-height:var(--h-tag);padding:0 var(--s-12);border-radius:var(--r-14);background:var(--fill);color:var(--label);font-size:var(--fs-13);font-weight:var(--fw-500);white-space:nowrap}
 .tag.dash{background:transparent;border:var(--line) dashed var(--dash);color:var(--label-2)}
 .tag.on-bg{background:transparent;border:var(--line) dashed var(--on-bg-line);color:var(--on-bg)}
@@ -150,12 +163,18 @@ summary,label,[role="button"]{touch-action:manipulation}
 .bar .seg{display:none;flex:1 1 100%;margin-top:var(--s-6)}
 .scrolled .bar .seg{display:grid}
 .back{display:inline-flex;align-items:center;gap:var(--s-10);min-height:var(--tap);text-decoration:none;font-size:var(--fs-15);font-weight:var(--fw-500);color:var(--on-bg);transition:transform var(--t-120) var(--ease-out)}
-/* the top of practice: no bar. The strip of the set runs across, then the way out and the name of the chapter */
-.pbar{display:grid;grid-template-columns:var(--tap) minmax(0,1fr) var(--tap);align-items:center;gap:var(--s-8)}
-.pbar .strip{grid-column:1/-1}
-.pbar-t{text-align:center}
-.pbar-t h1{font-size:var(--fs-16);font-weight:var(--fw-600);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pbar-t p{margin:0;font-size:var(--fs-13);color:var(--on-bg-2)}
+/* the top of practice: no bar. The progress of the set runs across; under it the way out, the place in the set,
+   and the buttons at the end. The place stays in the middle whatever stands on its two sides */
+.pbar{display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;align-items:center;gap:var(--s-8)}
+.pbar .strip,.pbar .pline{grid-column:1/-1}
+/* one continuous line (a long sequence) stands under the row, so the place is read above it */
+.pbar .pline{order:1;margin:var(--s-3) 0}
+.pbar-s,.pbar-e{display:flex;gap:var(--s-8);min-height:var(--tap)}
+.pbar-e{justify-content:flex-end}
+.pbar-t{min-width:0;text-align:center}
+.pbar-t h1{font-size:var(--fs-19);font-weight:var(--fw-500);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbar-t h1 small{font-size:var(--fs-15);font-weight:var(--fw-400);color:var(--on-bg-2)}
+.pbar-t p{margin:0;font-size:var(--fs-13);color:var(--on-bg-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* the summary / questions switch: a dark well in the bar, a light one inside a card */
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-4);border-radius:var(--r-22);background:var(--glass-well);box-shadow:var(--shadow-well)}
@@ -252,6 +271,14 @@ summary,label,[role="button"]{touch-action:manipulation}
 [aria-current="page"] .pline.mini{background:var(--fill-2)}
 [aria-current="page"] .pline.mini .k{background:var(--green-solid)}
 [aria-current="page"] .pline.mini .u{background:var(--red-solid)}
+/* on the backdrop or on a clear glass: a dark well, light bars and light labels */
+.pline.on-bg{background:var(--on-bg-well);box-shadow:var(--shadow-well)}
+.pline.on-bg .k{background:var(--green-on-bg)}
+.pline.on-bg .u{background:var(--red-on-bg)}
+.pline-l.on-bg{margin-top:var(--s-8);font-weight:var(--fw-500)}
+.pline-l.on-bg .k{color:var(--green-on-bg-text)}
+.pline-l.on-bg .u{color:var(--red-on-bg-text)}
+.pline-l.on-bg .o{color:var(--on-bg-2)}
 /* one segment per question of the set */
 .strip{display:flex;gap:var(--s-3);align-items:center;min-height:var(--s-16)}
 .strip i,.strip button{flex:1;min-width:0;height:var(--h-strip);border-radius:var(--r-4);background:var(--on-bg-fill)}
@@ -266,6 +293,8 @@ summary,label,[role="button"]{touch-action:manipulation}
 .ring .trk{stroke:var(--on-bg-fill)}
 .ring .val{stroke:var(--green-solid)}
 .ring.thick circle{stroke-width:9;stroke-linecap:butt}
+.ring.wide circle{stroke-width:2.9}
+.ring .miss{stroke:var(--red-solid)}
 .ringed{position:relative;flex:none;display:grid;place-items:center;width:var(--orb-md);height:var(--orb-md)}
 .ringed .ring{position:absolute;inset:0;width:100%;height:100%}
 .ringed b{display:grid;place-items:center;width:var(--orb-sm);height:var(--orb-sm);border-radius:50%;background:var(--card);color:var(--label);font-weight:var(--fw-600);font-size:var(--fs-14)}
@@ -376,34 +405,51 @@ details.ulist:not([open])::before,details.ulist:not([open])::after{content:none}
 
 /* ---------- questions ---------- */
 /* a card with two faces. .on shows the back. Toggle .on on the element to turn it; a card that is drawn already
-   turned gets .turn as well, which plays the turn once. Two white cards peek out behind it, like a deck. */
-.flip{position:relative;perspective:1400px}
-.flip::before,.flip::after{content:"";position:absolute;inset:0;border-radius:var(--r-36);background:var(--card);opacity:.5;transform:rotate(3deg) translate(6px,4px);pointer-events:none}
-.flip::before{opacity:.35;transform:rotate(-5deg) translate(-8px,6px)}
-.flip-in{position:relative;z-index:1;display:grid;transform-style:preserve-3d;transition:transform var(--t-420) var(--ease-out)}
-.flip.on .flip-in{transform:rotateY(180deg)}
+   turned gets .turn as well, which plays the turn once. Two white cards peek out behind it, like a deck.
+   --drag is the number of pixels a finger has dragged the card sideways (set by the screen, 0 at rest):
+   the card follows the finger and tilts with it */
+.flip{--drag:0;position:relative;perspective:1400px}
+.flip::before,.flip::after{content:"";position:absolute;inset:0;border-radius:var(--r-36);background:var(--card);opacity:.5;transform:rotate(2.5deg) translate(5px,4px);pointer-events:none}
+.flip::before{opacity:.35;transform:rotate(-4deg) translate(-6px,6px)}
+.flip-in{position:relative;z-index:1;display:grid;transform-style:preserve-3d;transform:translateX(calc(var(--drag) * 1px)) rotate(clamp(calc(var(--swipe-tilt-max) * -1),calc(var(--drag) * var(--swipe-tilt)),var(--swipe-tilt-max)));transition:transform var(--t-420) var(--ease-out)}
+.flip.on .flip-in{transform:translateX(calc(var(--drag) * 1px)) rotate(clamp(calc(var(--swipe-tilt-max) * -1),calc(var(--drag) * var(--swipe-tilt)),var(--swipe-tilt-max))) rotateY(180deg)}
 .flip.turn .flip-in{animation:flip-turn var(--t-420) var(--ease-out)}
 @keyframes flip-turn{from{transform:rotateY(0)}}
-.flip-f,.flip-b{grid-area:1/1;display:flex;flex-direction:column;min-height:min(62dvh,var(--h-card));padding:var(--s-22);border-radius:var(--r-36);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.flip-f,.flip-b{grid-area:1/1;display:flex;flex-direction:column;min-height:min(62dvh,var(--h-card));padding:var(--s-22) var(--s-24);border-radius:var(--r-36);-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:box-shadow var(--t-160) ease}
 .flip-b{transform:rotateY(180deg)}
 .flip [inert]{pointer-events:none}
 /* .fit: the card fills what the window leaves between the top of practice and the floating buttons, and a long
-   question or answer scrolls inside it. Taken off the window's height: the top (s-112), the row under the card
-   (s-64) and the floating buttons with their count line (s-112). .tap: a press anywhere on the card turns it */
-.flip.fit .flip-f,.flip.fit .flip-b{min-height:0;height:clamp(calc(var(--s-112) * 2),calc(100dvh - var(--s-112) - var(--s-64) - var(--s-112) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),var(--h-card));overflow-y:auto;overscroll-behavior:contain}
+   question or answer scrolls inside it. .tap: a press anywhere on the card turns it */
+.flip.fit .flip-f,.flip.fit .flip-b{min-height:0;height:clamp(calc(var(--s-112) * 2),calc(100dvh - var(--practice-top) - var(--practice-bottom) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),var(--h-card));overflow-y:auto;overscroll-behavior:contain}
 .flip.tap .flip-in{cursor:pointer}
-.flip-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-8);min-height:var(--orb-sm)}
-.flip-q{flex:1;display:flex;align-items:center;margin:var(--s-12) 0;font-size:var(--fs-23);font-weight:var(--fw-600);line-height:1.45}
-.flip-q.sm{flex:none;font-size:var(--fs-18);line-height:1.4}
-.flip-r{margin:var(--s-12) 0 0;font-size:var(--fs-14);line-height:1.5;color:var(--label-3)}
-.flip-b .prose{flex:1}
-.flip-hint{display:flex;align-items:center;justify-content:center;gap:var(--s-8);min-height:var(--h-tag);margin:0;font-size:var(--fs-14);color:var(--label-3)}
+.flip-h{flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--s-8);min-height:var(--orb-sm)}
+/* the question stands in the middle of its face, in large type; when it is longer than the face it starts at the top */
+.flip-q{margin:auto 0;padding:var(--s-12) 0;font-size:var(--fs-27);font-weight:var(--fw-500);line-height:1.45;text-align:center;overflow-wrap:anywhere}
+.flip-q.sm{margin:0;font-size:var(--fs-18);font-weight:var(--fw-600);line-height:1.4;text-align:start}
+.flip-b>.prose{flex:1 0 auto;margin-top:var(--s-6)}
+.flip-b>.prose p,.flip-b>.prose li{font-size:var(--fs-19)}
+/* the strip at the bottom of the question face: it says a press turns the card, and it is the button that does it */
+.flip-f:has(>.flip-hint){padding-bottom:0}
+.flip-hint{position:sticky;bottom:0;flex:none;display:flex;align-items:center;justify-content:center;gap:var(--s-8);min-height:var(--h-hint);margin:0 calc(var(--s-24) * -1);padding:var(--s-6) var(--s-16);border:0;border-top:var(--line) dashed var(--tint-line);background:var(--tint-soft);color:var(--tint);font-size:var(--fs-15);font-weight:var(--fw-500);line-height:1.3;cursor:pointer}
 .flip-hint .ic{width:16px;height:16px}
-.extra{margin-top:var(--s-12)}
+.flip-hint:focus-visible{outline-offset:-4px;border-radius:0 0 var(--r-36) var(--r-36)}
+.extra{flex:none;margin-top:var(--s-12)}
 .extra summary{display:flex;width:fit-content;margin:0 auto;list-style:none}
 .extra summary::-webkit-details-marker{display:none}
 .extra[open] summary .ic{transform:rotate(180deg)}
 .extra .prose p,.extra .prose li{font-size:var(--fs-16);line-height:1.7}
+/* swiping a card: sideways it follows the finger, up and down the face scrolls. Past the distance that marks,
+   the card gets a frame and a stamp in the colour of the mark */
+.flip.swipe :is(.flip-in,.flip-f,.flip-b){touch-action:pan-y}
+.flip-sw{transition:transform var(--t-420) var(--ease-out)}
+.flip.drag :is(.flip-in,.flip-sw){transition:none}
+.flip-sw{position:absolute;inset:0;z-index:2;pointer-events:none;transform:translateX(calc(var(--drag) * 1px)) rotate(clamp(calc(var(--swipe-tilt-max) * -1),calc(var(--drag) * var(--swipe-tilt)),var(--swipe-tilt-max)))}
+.flip-stamp{position:absolute;top:var(--s-24);padding:var(--s-2) var(--s-14);border:var(--line-thick) solid;border-radius:var(--r-14);font-weight:var(--fw-600);font-size:var(--fs-22);opacity:0;transition:opacity var(--t-120) ease}
+.flip-stamp.k{inset-inline-end:var(--s-22);border-color:var(--green-solid);background:var(--green-soft);color:var(--green);transform:rotate(calc(var(--stamp-tilt) * -1))}
+.flip-stamp.u{inset-inline-start:var(--s-22);border-color:var(--red-solid);background:var(--red-soft);color:var(--red);transform:rotate(var(--stamp-tilt))}
+.flip.to-k .flip-stamp.k,.flip.to-u .flip-stamp.u{opacity:1}
+.flip.to-k :is(.flip-f,.flip-b){box-shadow:0 0 0 var(--line-thick) var(--green-solid),var(--shadow)}
+.flip.to-u :is(.flip-f,.flip-b){box-shadow:0 0 0 var(--line-thick) var(--red-solid),var(--shadow)}
 /* multiple choice */
 .choices{display:grid;gap:var(--s-8);margin-top:var(--s-12)}
 .choice{display:flex;align-items:center;gap:var(--s-10);width:100%;min-height:var(--orb-lg);padding:var(--s-6);padding-inline-end:var(--s-8);border:0;border-radius:var(--r-24);background:var(--fill);box-shadow:var(--ring-line);color:var(--label);font-size:var(--fs-16);line-height:1.35;text-align:start;cursor:pointer;transition:transform var(--t-120) var(--ease-out),background-color var(--t-160) ease}
@@ -425,49 +471,107 @@ details.ulist:not([open])::before,details.ulist:not([open])::after{content:none}
 .reply.bad>b{color:var(--red)}
 .reply p{margin:0}
 .reply p+p{margin-top:var(--s-6)}
-/* "knew it" and "did not know" */
+/* "knew it" and "did not know": each one marks the question and moves on */
 .mark{display:flex;align-items:center;gap:var(--s-10);min-height:var(--h-btn-big);padding:0 var(--s-12);padding-inline-start:var(--s-8);border:0;border-radius:var(--r-32);font-weight:var(--fw-600);font-size:var(--fs-17);white-space:nowrap;cursor:pointer;transition:transform var(--t-120) var(--ease-out)}
 .mark i{flex:none;display:grid;place-items:center;width:var(--orb-lg);height:var(--orb-lg);border-radius:50%;color:var(--on-strong);box-shadow:var(--shadow-orb)}
 .mark i .ic{width:20px;height:20px;stroke-width:2.4}
 .mark.k i{background:var(--green-fill)}
 .mark.u i{background:var(--red-fill)}
-.mark.k[aria-pressed="true"]{box-shadow:0 0 0 2.5px var(--green-on-bg),var(--glass-shadow)}
-.mark.u[aria-pressed="true"]{box-shadow:0 0 0 2.5px var(--red-on-bg),var(--glass-shadow)}
 .mark:active{transform:scale(.97)}
-/* previous · where am I · next */
-.steps{display:flex;align-items:center;justify-content:space-between;gap:var(--s-8);margin-top:var(--s-16)}
-.steps .btn{gap:var(--s-6);padding-inline:var(--s-12);font-size:var(--fs-14)}
-.steps .btn .ic{width:16px;height:16px}
-.steps-p{font-size:var(--fs-15);font-weight:var(--fw-500);text-align:center}
-.steps-p small{font-size:var(--fs-14);font-weight:var(--fw-400);color:var(--on-bg-2)}
 /* the floating action area at the bottom of the screen */
 .dock{position:fixed;inset-inline:0;bottom:0;z-index:9;padding:0 max(var(--s-16),env(safe-area-inset-right)) calc(var(--s-22) + env(safe-area-inset-bottom)) max(var(--s-16),env(safe-area-inset-left));pointer-events:none}
 .dock-in{display:grid;gap:var(--s-8);max-width:calc(var(--col) - var(--s-32));margin:0 auto;pointer-events:auto}
 .dock.two .dock-in{grid-template-columns:1fr 1fr}
-/* the count line is bare text on the backdrop. Where the page can scroll under the dock (a window too low for the
-   card, or the "code stopped working" notice above the practice page) the line gets a dark pill, and stays readable
-   over a white card */
-.dock-note{grid-column:1/-1;justify-self:center;margin:0;padding:var(--s-4) var(--s-12);border-radius:var(--r-14);font-size:var(--fs-13);color:var(--on-bg);pointer-events:none}
-.notice+.wrap .dock-note{background:var(--glass-deep)}
-@media (max-height:520px){
-  .dock-note{background:var(--glass-deep)}
-}
 /* content scrolls under the dock, so its clear glass is the deeper one: white text stays readable over a white card */
 .dock .glass:not(.milk),.dock .btn.ghost{background:var(--glass-deep)}
 .dock .glass,.dock .btn.milk,.dock .btn.ghost{-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
 .dock .btn.milk{-webkit-backdrop-filter:var(--milk-blur);backdrop-filter:var(--milk-blur)}
-/* the end of a set */
-.result{margin-top:var(--s-12);padding:var(--s-20);border-radius:var(--r-36);text-align:center}
-.result-n{display:flex;flex-direction:column;align-items:center;justify-content:center;width:150px;height:150px;margin:var(--s-10) auto 0;border-radius:50%;border:var(--line) dashed var(--on-bg-line)}
-.result-n b{font-weight:var(--fw-200);font-size:var(--fs-84);line-height:.9}
-.result-n small{font-size:var(--fs-15);color:var(--on-bg-2);margin-top:var(--s-4)}
-.result-c{margin:var(--s-10) 0 0;font-size:var(--fs-15);font-weight:var(--fw-500)}
-.result-b{display:flex;justify-content:center;align-items:flex-end;gap:var(--s-14);margin-top:var(--s-14)}
-.result-b div{display:flex;flex-direction:column;align-items:center;gap:var(--s-6);font-size:var(--fs-13);font-weight:var(--fw-500)}
-.result-b b{display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:var(--card);color:var(--label-2);font-weight:var(--fw-300);font-size:var(--fs-26);box-shadow:var(--shadow-orb)}
-.result-b .k b{width:80px;height:80px;font-size:var(--fs-36);background:var(--green-soft);color:var(--green)}
-.result-b .u b{background:var(--red-soft);color:var(--red)}
-.result .btn{margin-top:var(--s-16)}
+/* the end of a set: a white card with confetti, and a ring of how many she knew */
+.result{position:relative;overflow:hidden;margin-top:var(--s-12);padding:var(--s-20) var(--s-20) var(--s-18);border-radius:var(--r-36);text-align:center}
+.result h2{position:relative;font-size:var(--fs-22);font-weight:var(--fw-600);line-height:1.25}
+.result-s{position:relative;margin:var(--s-2) 0 0;font-size:var(--fs-14);color:var(--label-2)}
+.result-n{position:relative;display:grid;place-items:center;width:var(--ring-lg);height:var(--ring-lg);margin:var(--s-14) auto 0}
+.result-n .ring{position:absolute;inset:0;width:100%;height:100%}
+.result-n .ring .trk{stroke:var(--fill-2)}
+.result-n p{display:flex;flex-direction:column;align-items:center;margin:0}
+.result-n b{font-weight:var(--fw-200);font-size:var(--fs-76);line-height:.9;color:var(--green)}
+.result-n small{margin-top:var(--s-6);font-size:var(--fs-14);color:var(--label-2)}
+.result-b{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s-8);margin-top:var(--s-14)}
+.result-b .tag{min-height:var(--orb-sm);font-size:var(--fs-14)}
+/* confetti in the colours of the palette: dots, sticks and rings at the two sides of the card. Decoration only.
+   The pieces rest where they are drawn, and the short fall plays over that, so with "reduce motion" they simply stand */
+.confetti{position:absolute;inset:0;pointer-events:none}
+.confetti i{--c:var(--coral);position:absolute;width:8px;height:8px;border-radius:50%;background:var(--c);animation:confetti-in var(--t-600) var(--ease-out) backwards}
+.confetti i:nth-child(3n+2){width:6px;height:16px;border-radius:var(--r-4)}
+.confetti i:nth-child(3n){width:12px;height:12px;background:transparent;border:2px solid var(--c)}
+.confetti i:nth-child(7n+2){--c:var(--indigo)}
+.confetti i:nth-child(7n+3){--c:var(--lavender)}
+.confetti i:nth-child(7n+4){--c:var(--green-solid)}
+.confetti i:nth-child(7n+5){--c:var(--blush)}
+.confetti i:nth-child(7n+6){--c:var(--brick)}
+.confetti i:nth-child(7n){--c:var(--amber-solid)}
+.confetti i:nth-child(2n){animation-delay:var(--t-120)}
+.confetti i:nth-child(3n){animation-delay:var(--t-200)}
+.confetti i:nth-child(1){inset-inline-start:9.8%;top:15%}
+.confetti i:nth-child(2){inset-inline-start:77%;top:65%;rotate:-48deg}
+.confetti i:nth-child(3){inset-inline-start:10.7%;top:8%}
+.confetti i:nth-child(4){inset-inline-start:80.5%;top:10%}
+.confetti i:nth-child(5){inset-inline-start:4.5%;top:11%;rotate:-6deg}
+.confetti i:nth-child(6){inset-inline-start:77.2%;top:46%}
+.confetti i:nth-child(7){inset-inline-start:16.2%;top:47%}
+.confetti i:nth-child(8){inset-inline-start:88%;top:33%;rotate:-32deg}
+.confetti i:nth-child(9){inset-inline-start:4%;top:67.5%}
+.confetti i:nth-child(10){inset-inline-start:84.8%;top:42%}
+.confetti i:nth-child(11){inset-inline-start:9.5%;top:62%;rotate:-37deg}
+.confetti i:nth-child(12){inset-inline-start:90%;top:58%}
+.confetti i:nth-child(13){inset-inline-start:10.8%;top:38%}
+.confetti i:nth-child(14){inset-inline-start:87.9%;top:49%;rotate:3deg}
+.confetti i:nth-child(15){inset-inline-start:17.3%;top:30%}
+.confetti i:nth-child(16){inset-inline-start:85.8%;top:72%}
+.confetti i:nth-child(17){inset-inline-start:5%;top:54%;rotate:29deg}
+.confetti i:nth-child(18){inset-inline-start:92.4%;top:10%}
+@keyframes confetti-in{from{opacity:0;transform:translateY(calc(var(--s-24) * -1)) scale(.4)}}
+/* the whole chapter, on a clear glass: how much is marked, and its sets (done, the next one, the rest) */
+.tally{margin-top:var(--s-12);padding:var(--s-14) var(--s-16) var(--s-16);border-radius:var(--r-28)}
+.tally-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--s-2) var(--s-12);font-size:var(--fs-15);font-weight:var(--fw-600)}
+.tally-h span{font-size:var(--fs-13);font-weight:var(--fw-400);color:var(--on-bg-2)}
+.rounds{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--orb-sm),1fr));gap:var(--s-6);margin-top:var(--s-14)}
+.rounds i{display:grid;place-items:center;height:var(--orb-sm);border-radius:var(--r-16);border:var(--line) dashed var(--on-bg-line);font-style:normal;font-size:var(--fs-13);font-weight:var(--fw-500);color:var(--on-bg-2)}
+.rounds .done{border:0;background:var(--card);color:var(--green)}
+.rounds .done .ic{width:var(--ic-sm);height:var(--ic-sm);stroke-width:2.6}
+.rounds .next{border-style:solid;border-color:var(--on-bg);color:var(--on-bg);font-weight:var(--fw-600)}
+
+/* ---------- a bottom sheet: a dialog that rises from the bottom of the screen ----------
+   The sheet is opaque and the page behind it is only dimmed: neither of them blurs. */
+.scrim{position:fixed;inset:0;z-index:20;background:var(--scrim-soft)}
+.sheet{position:fixed;inset-inline:0;bottom:0;z-index:21;display:flex;justify-content:center;pointer-events:none}
+.sheet-in{pointer-events:auto;width:100%;max-width:var(--col-narrow);max-height:calc(100dvh - var(--s-48));overflow-y:auto;overscroll-behavior:contain;padding:var(--s-10) max(var(--s-20),env(safe-area-inset-right)) calc(var(--s-24) + env(safe-area-inset-bottom)) max(var(--s-20),env(safe-area-inset-left));border-radius:var(--r-36) var(--r-36) 0 0;background:var(--milk-solid);color:var(--label);box-shadow:var(--shadow-sheet)}
+.sheet-g{display:block;width:var(--tap);height:var(--s-5);margin:0 auto var(--s-6);border-radius:var(--r-4);background:var(--dash)}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-8)}
+.sheet-h h2{font-size:var(--fs-19);font-weight:var(--fw-600)}
+.sheet-h h2:focus{outline:none}
+.sheet-in h3{margin:var(--s-16) 0 var(--s-8);font-size:var(--fs-13);font-weight:var(--fw-600);color:var(--label-3)}
+.sheet-in .ask{margin-top:var(--s-14);background:var(--card);box-shadow:var(--ring-line)}
+.sheet-in .btn.link{margin-top:var(--s-12)}
+/* .rise: the sheet was opened just now, so it comes up from the bottom. A sheet that is only drawn again stays in place */
+.scrim.rise{animation:scrim-in var(--t-200) ease}
+.sheet.rise .sheet-in{animation:sheet-rise var(--t-220) var(--ease-out)}
+@keyframes scrim-in{from{opacity:0}}
+@keyframes sheet-rise{from{transform:translateY(100%)}}
+/* a choice of one among a few, each with its count */
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-8)}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:var(--s-8);min-height:var(--orb-lg);padding:0 var(--s-16);border:0;border-radius:var(--r-24);background:var(--card);box-shadow:var(--ring-line);color:var(--label);font-size:var(--fs-15);font-weight:var(--fw-500);line-height:1.25;text-align:start;cursor:pointer;transition:background-color var(--t-160) ease,color var(--t-160) ease}
+.pick small{font-size:var(--fs-13);font-weight:var(--fw-400);color:var(--label-3)}
+.pick[aria-pressed="true"]{background:var(--ink-solid);color:var(--on-strong);box-shadow:none}
+.pick[aria-pressed="true"] small{color:var(--on-strong)}
+/* a row: its label at the start, its controls at the end. As a button with role="switch" the whole row is the switch */
+.ctl{display:flex;align-items:center;justify-content:space-between;gap:var(--s-8);width:100%;min-height:var(--h-btn);margin-top:var(--s-8);padding:0 var(--s-4);padding-inline-start:var(--s-16);border:0;border-radius:var(--r-26);background:var(--card);box-shadow:var(--ring-line);color:var(--label);font-size:var(--fs-15);font-weight:var(--fw-500);text-align:start}
+button.ctl{cursor:pointer}
+.ctl-e{flex:none;display:flex;align-items:center;gap:var(--s-4)}
+.switch{position:relative;flex:none;width:var(--h-btn);height:var(--h-switch);margin-inline-end:var(--s-6);border-radius:var(--r-16);background:var(--label-3);transition:background-color var(--t-160) ease}
+.switch::after{content:"";position:absolute;top:var(--s-3);inset-inline-start:var(--s-3);width:26px;height:26px;border-radius:50%;background:var(--card);box-shadow:var(--shadow-sm);transition:inset-inline-start var(--t-160) var(--ease-out)}
+[aria-checked="true"] .switch{background:var(--tint)}
+[aria-checked="true"] .switch::after{inset-inline-start:calc(100% - 26px - var(--s-3))}
 
 /* ---------- messages and forms ---------- */
 .banner{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-8) var(--s-12);margin:var(--s-16) 0 0;padding:var(--s-14);border-radius:var(--r-26);background:var(--milk-solid);color:var(--label);box-shadow:var(--milk-shadow);font-size:var(--fs-14);line-height:1.4}
@@ -485,12 +589,6 @@ details.ulist:not([open])::before,details.ulist:not([open])::after{content:none}
 .inp::placeholder{color:var(--label-3)}
 .inp:focus{outline:3px solid var(--focus);outline-offset:1px}
 .ta{min-height:96px;padding:var(--s-12) var(--s-18);border-radius:var(--r-20);line-height:1.5}
-/* a select menu: a glass pill on the backdrop, a light pill inside a card */
-.sel{position:relative;flex:1 1 140px;min-width:0;color:var(--on-bg)}
-.sel select{width:100%;min-height:var(--tap);border:0;border-radius:var(--r-22);background:var(--glass);box-shadow:var(--glass-shadow);color:inherit;font:inherit;font-size:var(--fs-14);font-weight:var(--fw-500);padding:0 var(--s-16);padding-inline-end:var(--s-36);-webkit-appearance:none;appearance:none;cursor:pointer;text-overflow:ellipsis}
-.sel::after{content:"";position:absolute;inset-inline-end:16px;top:50%;width:7px;height:7px;border:solid currentColor;border-width:0 0 1.75px 1.75px;transform:translateY(-70%) rotate(-45deg);pointer-events:none}
-:where(.card,.glass.milk,.ask,.banner) .sel{color:var(--label)}
-:where(.card,.glass.milk,.ask,.banner) .sel select{background:var(--fill);box-shadow:var(--ring-line)}
 /* wording fixes (admin only) */
 .edit-b{display:inline-grid;place-items:center;flex:none;width:var(--tap);height:var(--tap);padding:0;margin:0;border:0;border-radius:50%;background:var(--fill);color:var(--label-2);cursor:pointer;transition:background-color var(--t-160) ease,color var(--t-160) ease}
 .edit-f{background:var(--tint-soft);border-radius:var(--r-24);padding:var(--s-14);margin:var(--s-10) 0}
@@ -511,42 +609,38 @@ details.ulist:not([open])::before,details.ulist:not([open])::after{content:none}
 /* ---------- pointer, and the learner's display settings ---------- */
 @media (hover:hover) and (pointer:fine){
   .btn.fill:hover,.btn.danger:hover{opacity:.9}
-  .btn.tint:hover,.btn.soft:hover,.edit-b:hover,.choice:not([aria-disabled]):hover{background:var(--tint-soft)}
+  .btn.tint:hover,.btn.soft:hover,.edit-b:hover,.rbtn.soft:hover,.choice:not([aria-disabled]):hover,.pick:not([aria-pressed="true"]):hover{background:var(--tint-soft)}
+  .btn.link:hover{text-decoration-thickness:2px}
   .ulist a:hover,a.chap-link:hover b{text-decoration:underline}
   .part-h:hover .part-t{text-decoration:underline}
 }
 @media (prefers-reduced-motion:reduce){
   .btn:active,.rbtn:active,.seg a:active,.back:active,.fig:active,.mark:active,.choice:not([aria-disabled]):active{transform:none}
-  .flip.on .flip-in,.flip-b{transform:none}
+  .flip-in,.flip.on .flip-in,.flip-b{transform:none}
   .flip [inert]{visibility:hidden}
+  .flip-sw{transform:none}
   @starting-style{
     .lb img{transform:none}
   }
 }
 /* less transparency, more contrast: every glass becomes its opaque stand-in, and nothing blurs */
 @media (prefers-reduced-transparency:reduce){
-  .glass,.btn.ghost,.rbtn.glass,.sel select,.bar-in::before{background:var(--glass-solid)}
+  .glass,.btn.ghost,.rbtn.glass,.bar-in::before{background:var(--glass-solid)}
   .glass.milk,.btn.milk{background:var(--milk-solid)}
-  .glass.ink,.btn.fill,.rbtn.ink,.dock .glass:not(.milk),.dock .btn.ghost,.notice+.wrap .dock-note{background:var(--ink-solid)}
+  .glass.ink,.btn.fill,.rbtn.ink,.dock .glass:not(.milk),.dock .btn.ghost{background:var(--ink-solid)}
   .glass::after{content:none}
   .scrolled .bar-in::before,.dock .glass,.dock .btn.milk,.dock .btn.ghost,.lb{-webkit-backdrop-filter:none;backdrop-filter:none}
   .lb{background:var(--scrim-solid)}
-  .seg{background:var(--ink-solid)}
-}
-@media (prefers-reduced-transparency:reduce) and (max-height:520px){
-  .dock-note{background:var(--ink-solid)}
-}
-@media (prefers-contrast:more) and (max-height:520px){
-  .dock-note{background:var(--ink-solid)}
+  .seg,.pline.on-bg{background:var(--ink-solid)}
 }
 @media (prefers-contrast:more){
-  .glass,.btn.ghost,.rbtn.glass,.sel select,.bar-in::before{background:var(--glass-solid)}
+  .glass,.btn.ghost,.rbtn.glass,.bar-in::before{background:var(--glass-solid)}
   .glass.milk,.btn.milk{background:var(--milk-solid)}
-  .glass.ink,.btn.fill,.rbtn.ink,.dock .glass:not(.milk),.dock .btn.ghost,.notice+.wrap .dock-note{background:var(--ink-solid)}
+  .glass.ink,.btn.fill,.rbtn.ink,.dock .glass:not(.milk),.dock .btn.ghost{background:var(--ink-solid)}
   .glass::after{content:none}
   .scrolled .bar-in::before,.dock .glass,.dock .btn.milk,.dock .btn.ghost,.lb{-webkit-backdrop-filter:none;backdrop-filter:none}
   .lb{background:var(--scrim-solid)}
-  .seg{background:var(--ink-solid)}
-  .card,.chaps,.banner,.ask{outline:1px solid var(--label)}
+  .seg,.pline.on-bg{background:var(--ink-solid)}
+  .card,.chaps,.banner,.ask,.sheet-in,.pick,.ctl{outline:1px solid var(--label)}
   .glass,.btn,.rbtn{outline:1px solid currentColor}
 }

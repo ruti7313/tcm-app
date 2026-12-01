@@ -115,7 +115,8 @@ for (const f of jsFiles) {
     const inline = (js.match(/style="[^"]*"/g) || []).filter(s => !/^style="width:\$\{[^"]*\}%"$/.test(s));
     assert.deepEqual(inline, [], `inline style in js/${f}: only a width computed from data is allowed`);
     assert.deepEqual(js.match(/["'`:\s](#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}))\b(?=["'`;\s])|\b(?:rgba?|hsla?)\(/g) || [], [], `a colour in js/${f}`);
-    assert.deepEqual(js.match(/\.style\b(?!\.width\b)/g) || [], [], `js/${f} sets a style: use a class from css/components.css`);
+    // the one thing a script may hand to the css is a number taken from data: a width, or a custom property (the drag of a swiped card)
+    assert.deepEqual(js.match(/\.style\b(?!\.width\b|\.(?:set|remove)Property\('--)/g) || [], [], `js/${f} sets a style: use a class from css/components.css`);
   });
 }
 

@@ -1,29 +1,38 @@
-/* Questions screen. It opens on a short page (filter, set, "start"), then practice runs on a card that turns:
-   show the answer, mark "knew it" or "did not know". */
-import { A, ui, app, qa, ensure, score, save, render, chById, registerScreen, clearChapter } from './core.js';
-import { esc, nf, navbar, syncNotice, waitView, chapterHead, practiceBar, editBtn, editForm, figsHtml, md, doneBox, button, roundBtn, tag, strip,
-  flipCard, turnCard, flipHint, extraBox, choiceList, replyBox, markBtns, stepRow, dock, setResult, selectMenu, confirmBox } from './ui.js';
+/* Questions screen. It opens straight on a card: a press turns it, "knew it" and "did not know" (or a swipe
+   to the right or to the left) mark it and move on. The practice options wait in a sheet at the bottom. */
+import { A, ui, app, qa, ensure, score, save, render, parse, registerScreen, clearChapter } from './core.js';
+import { esc, nf, navbar, syncNotice, waitView, chapterHead, practiceBar, editBtn, editForm, figsHtml, md, doneBox, button, roundBtn, tag, strip, scoreBar,
+  flipCard, turnCard, flipHint, extraBox, choiceList, replyBox, markBtns, dock, setResult, chapterTally, confirmBox,
+  sheet, trapTab, pickGrid, ctlRow, switchRow } from './ui.js';
 
 const FILTERS = [['all', 'כל השאלות'], ['open', 'שלא סימנתי'], ['u', 'שלא ידעתי'], ['k', 'שידעתי']];
 const MARK_NAME = { k: 'ידעתי', u: 'לא ידעתי' };
 const SET_SIZE = 15;
 const SHORT_TAIL = 5;          // a last set shorter than this joins the set before it
-const BIG = { kind: 'milk', big: true, wide: true, trail: true };       // the one large action at the bottom
+const STRIP_MAX = SET_SIZE + SHORT_TAIL - 1;      // the largest set there can be. Up to it the top shows a segment for each question; a longer sequence (random order) gets one continuous line
+const SWIPE_LOCK = 10;         // pixels a finger moves before a drag is read as sideways (a swipe) or up and down (scrolling)
+const SWIPE_MARK = 80;         // pixels sideways from which letting go marks the question; below it the card springs back
+const BIG = { kind: 'milk', big: true, wide: true, trail: true };       // the one large action
 
 /* View state only, nothing here is saved. */
-let filter = null;             // the filter chosen on this visit; null until the learner chooses one
+let filter = 'all';            // which questions, chosen in the options sheet; back to "all" on leaving the screen
+let mixed = false;             // random order: the whole chapter as one shuffled sequence. Kept while the app is open
+let sheetOpen = false;         // the options sheet is showing
+let sheetRises = false;        // the sheet was opened just now: this once it is drawn coming up
+let resetAsked = false;        // the sheet is asking before it clears the chapter's marks
+let randomSource = null;       // a stand-in for Math.random, for tests
 const shown = {};              // question key -> the learner turned the card to the answer (true) or back (false)
 ui.pick = {};                  // question key -> the option chosen in a multiple-choice question
-ui.sess = {};                  // chapter -> the practice session: its sets, the place in them, and whether it is running
+ui.sess = {};                  // chapter -> the practice session of this visit: its sets, the place in them, what can be undone
 
 const quizKeyOf = (num, i) => num + ':' + i;
-/* a marked question opens with its answer showing, until the learner turns it back */
-const quizIsOpen = (num, i) => shown[quizKeyOf(num, i)] ?? !!A(num)[i];
-const quizFocus = selector => app.querySelector(selector)?.focus({ preventScroll: true });
+/* the focus goes to the first of these that is there and enabled. Inside the sheet the focused control is also scrolled into sight */
+const quizFocus = (...selectors) => { for (const sel of selectors) { const el = app.querySelector(sel); if (el && !el.disabled) { el.focus({ preventScroll: !el.closest('.sheet') }); return; } } };
 const quizScrollTop = () => window.scrollTo(0, 0);
-const quizRedoText = n => n === 1 ? 'חזרה על שאלה אחת שלא ידעתי' : `חזרה על ${nf.format(n)} שלא ידעתי`;
+const quizRandom = () => (randomSource || Math.random)();
+export function setQuizRandom(fn){ randomSource = fn; }
 
-/* ---------- sets and the session ---------- */
+/* ---------- sets, order and undo: plain functions over lists ---------- */
 
 /* Practice runs in sets of about 15 questions. */
 export function chunkSets(list){
@@ -33,25 +42,56 @@ export function chunkSets(list){
   return sets;
 }
 
+/* a shuffled copy. rand: a function like Math.random */
+export function shuffleList(list, rand = Math.random){
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/* the first set that still has a question without a mark; the first set when all of them are complete */
+export function nextOpenSet(sets, marks){
+  const at = sets.findIndex(set => set.some(i => !marks[i]));
+  return at < 0 ? 0 : at;
+}
+
+/* the sets of the whole chapter, whatever filter or order the practice runs in: which are complete, and which is next */
+export function chapterSets(total, marks){
+  const sets = chunkSets(Array.from({ length: total }, (_, i) => i)).map(set => ({ done: set.every(i => !!marks[i]), next: false }));
+  const next = sets.find(set => !set.done);
+  if (next) next.next = true;
+  return sets;
+}
+
+/* What the back arrow can undo: the marks made in this visit, each with the mark the question had before it.
+   Looked up by question, because the strip lets her move around the set in any order. */
+export function undoPush(stack, i, prev){ stack.push({ i, prev: prev || '' }); }
+export function undoTake(stack, i){
+  for (let at = stack.length - 1; at >= 0; at--) if (stack[at].i === i) return stack.splice(at, 1)[0];
+  return null;
+}
+
 function quizMatchesFilter(mark, by){
   if (by === 'all') return true;
   if (by === 'open') return !mark;
   return mark === by;
 }
 
-/* A set's questions are fixed when the session starts: marking a question under a filter
-   must not pull it out from under the learner. A session that was started is kept until she picks another filter. */
+/* ---------- the session ---------- */
+
+/* A set's questions are fixed when the session is built: marking a question under a filter must not pull it out
+   from under the learner. The session lives for one visit, and is built again when she picks another filter or order.
+   It opens on the first card of the first set that is not complete. */
 function quizSession(c){
   const old = ui.sess[c.num];
-  if (old && (filter == null || old.filter === filter)) return old;
-  const by = filter || 'all', marks = A(c.num);
-  const list = qa(c.num).map((_, i) => i).filter(i => quizMatchesFilter(marks[i], by));
-  const s = { filter: by, sets: chunkSets(list), si: 0, pos: 0, redo: null, run: false, started: false };
-  const firstOpen = by === 'all' ? list.find(i => !marks[i]) : null;
-  if (firstOpen != null) {
-    s.si = s.sets.findIndex(set => set.includes(firstOpen));
-    s.pos = s.sets[s.si].indexOf(firstOpen);
-  }
+  if (old && old.filter === filter && old.mixed === mixed) return old;
+  const marks = A(c.num);
+  const list = qa(c.num).map((_, i) => i).filter(i => quizMatchesFilter(marks[i], filter));
+  const sets = mixed ? (list.length ? [shuffleList(list, quizRandom)] : []) : chunkSets(list);
+  const s = { filter, mixed, sets, si: nextOpenSet(sets, marks), pos: 0, redo: null, undo: [] };
   ui.sess[c.num] = s;
   return s;
 }
@@ -64,7 +104,6 @@ function quizCurrent(s){ return s.redo || s.sets[s.si] || []; }
 function quizViewState(c){
   const s = quizSession(c), cur = quizCurrent(s);
   s.pos = Math.max(0, Math.min(s.pos, cur.length));
-  if (!cur.length) s.run = false;
   return { c, s, cur, marks: A(c.num), questions: qa(c.num), sc: score(c.num) };
 }
 
@@ -74,67 +113,50 @@ function quizCount(cur, marks){
   return { k, u, open: cur.length - k - u };
 }
 
-/* ---------- the opening state: the chapter, the filter, the set, and "start" ---------- */
+/* ---------- the top of the screen ---------- */
 
-const QUIZ_HINT = `<p class="foot qz-hint">במקלדת: רווח הופך את הקלף, 1 ידעתי, 2 לא ידעתי `
-  + `(בשאלות בחירה: 1–4 בוחרים תשובה), חיצים למעבר בין שאלות, Esc יוצא מהתרגול.</p>`;
-const RESET_ROW = `<div class="qz-reset" id="resetRow">${button('איפוס הסימונים בפרק', { kind: 'ghost', sm: true, attrs: { 'data-reset': 'ask' } })}</div>`;
-const RESET_CONFIRM = confirmBox({ text: 'למחוק את כל הסימונים בפרק הזה?',
-  yes: { label: 'כן, לאפס', attrs: { 'data-reset': 'yes' } }, no: { label: 'ביטול', attrs: { 'data-reset': 'no' } } });
-
-function quizFilterSelect({ s, sc }){
-  const counts = { all: sc.total, open: sc.open, u: sc.u, k: sc.k };
-  const options = FILTERS.map(([value, name]) => [value, `${name} (${nf.format(counts[value])})`]);
-  return selectMenu({ name: 'filter', label: 'סינון שאלות', options, value: s.filter });
+/* the progress of the questions on the table: a segment for each (a press jumps to it); for a long sequence, one line */
+function quizProgress({ s, cur, marks }){
+  if (cur.length <= STRIP_MAX) return strip(cur.map(i => marks[i] || ''), s.pos, { jump: true });
+  const { k, u } = quizCount(cur, marks);
+  return scoreBar({ k, u, total: cur.length }, { onBg: true, of: 'שאלות' });
 }
 
-function quizSetSelect(s){
-  const n = s.sets.length;
-  if (n < 2) return '';
-  const options = s.sets.map((_, j) => [j, `מנה ${nf.format(j + 1)} מתוך ${nf.format(n)}`]);
-  return selectMenu({ name: 'set', label: 'בחירת מנה', options, value: s.si });
+/* under the place: the chapter, and the set, the repeat or the random order */
+function quizPlace({ c, s }){
+  if (s.redo) return `${c.he} · חזרה`;
+  if (s.mixed) return `${c.he} · סדר אקראי`;
+  return s.sets.length > 1 ? `${c.he} · מנה ${nf.format(s.si + 1)}` : c.he;
 }
 
-/* "continue" when a set is in the middle: one she started, or one that already has marks before the first open question */
-function quizStart({ s, cur }){
-  if (!cur.length) return `<p class="card empty">אין שאלות בסינון הזה. אפשר לבחור סינון אחר.</p>`;
-  const going = s.started || s.pos > 0;
-  const at = s.pos >= cur.length ? 'סיכום המנה' : `שאלה ${nf.format(s.pos + 1)} מתוך ${nf.format(cur.length)}`;
-  const place = going ? `<p class="sub num">ממשיכים מכאן: ${at}</p>` : '';
-  return place + button(going ? 'להמשיך' : 'להתחיל', { ...BIG, orb: 'go', attrs: { 'data-sess': 'start' } });
-}
+const quizExit = c => roundBtn('x', 'יציאה מהתרגול', { href: `#summary-${c.num}` });
+const quizOptionsBtn = () => roundBtn('sliders', 'אפשרויות תרגול', { attrs: { 'data-opts': 1, 'aria-haspopup': 'dialog' } });
 
-function quizOpening(v){
-  const { c, s, questions } = v;
-  if (!questions.length) return `<p class="card empty">אין עדיין שאלות בפרק הזה.</p>${doneBox(c)}`;
-  const redo = s.redo ? tag(quizRedoText(s.redo.length), 'on-bg') : '';
-  return `<section class="qz-open" aria-label="תרגול שאלות"><div class="acts">${quizFilterSelect(v)}${quizSetSelect(s)}</div>${redo}${quizStart(v)}</section>
-  ${doneBox(c)}${RESET_ROW}${QUIZ_HINT}`;
-}
-
-/* ---------- practice: the top of the screen ---------- */
-
-function quizPlace({ s, cur }){
-  const n = s.sets.length;
-  if (s.redo) return quizRedoText(cur.length);
-  if (n > 1) return `מנה ${nf.format(s.si + 1)} מתוך ${nf.format(n)}`;
-  return cur.length === 1 ? 'שאלה אחת' : `${nf.format(cur.length)} שאלות`;
-}
-
-/* one segment per question of the set (a press jumps to it), the way out, the chapter and the set */
+/* a question: the way out, "3 of 15", back to the question before (it undoes the mark made on it), and the options */
 function quizTop(v){
-  const { c, s, cur, marks } = v;
-  return practiceBar({ top: strip(cur.map(i => marks[i] || ''), s.pos, { jump: true }),
-    start: roundBtn('x', 'יציאה מהתרגול', { kind: 'orb', attrs: { 'data-sess': 'close' } }), title: c.he, sub: quizPlace(v) });
+  const { c, s, cur } = v;
+  const back = roundBtn('undo', 'חזרה לשאלה הקודמת', { attrs: { 'data-back': 1, disabled: s.pos <= 0 } });
+  return practiceBar({ top: quizProgress(v), start: quizExit(c), end: back + quizOptionsBtn(),
+    spoken: 'שאלה', title: nf.format(s.pos + 1), small: `מתוך ${nf.format(cur.length)}`, sub: quizPlace(v) });
 }
 
-/* ---------- practice: the question card ---------- */
+/* the end of a set: the way out and which set it was */
+function quizEndTop(v){
+  const { c, s } = v, n = s.sets.length;
+  const start = quizExit(c), top = quizProgress(v);
+  if (!s.redo && !s.mixed && n > 1) return practiceBar({ top, start, title: `מנה ${nf.format(s.si + 1)}`, small: `מתוך ${nf.format(n)}` });
+  return practiceBar({ top, start, title: c.he, sub: s.redo ? 'חזרה' : s.mixed ? 'סדר אקראי' : '' });
+}
 
+/* ---------- the question card ---------- */
+
+/* An open question always opens on its question face. A multiple-choice question that has a mark opens with its
+   answer showing, as before. */
 function quizQuestionState({ c, s, cur, marks, questions }){
-  const i = cur[s.pos], q = questions[i];
-  const mark = marks[i] || '', mcq = !!q.o, pick = ui.pick[quizKeyOf(c.num, i)];
+  const i = cur[s.pos], q = questions[i], key = quizKeyOf(c.num, i);
+  const mark = marks[i] || '', mcq = !!q.o, pick = ui.pick[key];
   const picked = mcq && pick != null;
-  return { i, q, mark, mcq, pick, picked, done: picked || quizIsOpen(c.num, i) };
+  return { i, q, mark, mcq, pick, picked, done: picked || (shown[key] ?? (mcq && !!mark)) };
 }
 
 /* the row at the top of a card face: what the face is, the mark the question has, and the face's own buttons */
@@ -148,18 +170,19 @@ function quizMore(q){
   return q.m || figs ? extraBox(md(q.m) + figs) : '';
 }
 
-/* an open question: the question on the front, the answer on the back. A press anywhere on the card turns it */
+/* an open question: the question on the front, the answer on the back. A press anywhere on the card turns it;
+   the strip at the bottom of the question and the round button on the answer are the real buttons for it */
 function quizOpenCard({ s, cur }, st){
   const { i, q, done } = st;
-  const turnBack = roundBtn('flip', 'חזרה לשאלה', { kind: '', attrs: { 'data-reveal': i } });
-  const front = `${quizFaceTop('שאלה', st)}<p class="flip-q">${esc(q.q)}</p>${q.figs ? figsHtml(q.figs) : ''}${flipHint()}`;
-  const back = `${quizFaceTop('תשובה', st, turnBack)}<p class="flip-r">${esc(q.q)}</p><div class="prose">${md(q.a)}</div>${quizMore(q)}`;
-  return flipCard({ front, back, on: done, fit: true, tap: true, label: `שאלה ${s.pos + 1} מתוך ${cur.length}` });
+  const turnBack = roundBtn('flip', 'חזרה לשאלה', { kind: 'soft', attrs: { 'data-reveal': i } });
+  const front = `${quizFaceTop('שאלה', st)}<p class="flip-q">${esc(q.q)}</p>${q.figs ? figsHtml(q.figs) : ''}${flipHint(undefined, { 'data-reveal': i })}`;
+  const back = `${quizFaceTop('תשובה', st, turnBack)}<div class="prose">${md(q.a)}</div>${quizMore(q)}`;
+  return flipCard({ front, back, on: done, fit: true, tap: true, swipe: true, label: `שאלה ${s.pos + 1} מתוך ${cur.length}` });
 }
 
 /* a choice marks the question by itself, so these two only correct the mark */
 function quizFixMark({ i, mark }){
-  const one = v => button(MARK_NAME[v], { kind: mark === v ? 'fill' : 'tint', sm: true, attrs: { 'data-mark': i, 'data-v': v, 'aria-pressed': String(mark === v) } });
+  const one = v => button(MARK_NAME[v], { kind: mark === v ? 'fill' : 'tint', sm: true, attrs: { 'data-fix': i, 'data-v': v, 'aria-pressed': String(mark === v) } });
   return `<div class="acts qz-fix"><span class="muted">הסימון שלך:</span>${one('k')}${one('u')}</div>`;
 }
 
@@ -188,66 +211,104 @@ function quizEditCard({ c }, { q }){
   return `<section class="card" aria-label="עריכת הניסוח">${tag('עריכת הניסוח')}${editForm('q', q.id, q, c.num)}</section>`;
 }
 
-/* the thumb action: turn the card, then mark it; after a choice the question is already marked, so move on */
-function quizQuestionDock({ s, cur, marks }, st){
+/* the thumb action. An open question: "knew it" and "did not know", before the card is turned and after it.
+   Multiple choice: show the answer without choosing, then mark; after a choice the question is marked, so move on */
+function quizQuestionDock({ s, cur }, st){
   if (st.picked) return dock(button(s.pos >= cur.length - 1 ? 'לסיכום המנה' : 'השאלה הבאה', { ...BIG, orb: 'go', attrs: { 'data-step': 1 } }));
-  if (st.done) {
-    const { k, u } = quizCount(cur, marks);
-    return dock(markBtns(st), { two: true, note: `במנה עד עכשיו: ידעתי ${nf.format(k)} · לא ידעתי ${nf.format(u)}` });
-  }
-  if (st.mcq) return dock(button('להציג את התשובה בלי לבחור', { kind: 'ghost', wide: true, attrs: { 'data-reveal': st.i } }));
-  return dock(button('להפוך לתשובה', { ...BIG, orb: 'flip', attrs: { 'data-reveal': st.i } }));
+  if (st.mcq && !st.done) return dock(button('להציג את התשובה בלי לבחור', { kind: 'ghost', wide: true, attrs: { 'data-reveal': st.i } }));
+  return dock(markBtns(st), { two: true });
 }
 
 function quizQuestion(v, st){
-  const { s, cur } = v;
   if (ui.edit) return quizEditCard(v, st);
-  return (st.mcq ? quizChoiceCard(v, st) : quizOpenCard(v, st)) + stepRow({ pos: s.pos, total: cur.length, toEnd: true }) + quizQuestionDock(v, st);
+  return (st.mcq ? quizChoiceCard(v, st) : quizOpenCard(v, st)) + quizQuestionDock(v, st);
 }
 
-/* ---------- practice: the end of a set ---------- */
+/* ---------- the end of a set ---------- */
 
 function quizEndTitle(s){
-  const n = s.sets.length;
-  if (s.redo) return 'סוף החזרה';
-  return n > 1 ? `סוף מנה ${nf.format(s.si + 1)} מתוך ${nf.format(n)}` : 'סוף השאלות';
+  if (s.redo) return 'סיימת את החזרה';
+  return !s.mixed && s.sets.length > 1 ? `סיימת את מנה ${nf.format(s.si + 1)}` : 'סיימת את השאלות';
 }
 
-/* the figures, "repeat the ones I did not know", and the next set. After the last set: "I finished the chapter" */
-function quizEnd({ c, s, cur, marks }){
+/* how many she knew of the set, the whole chapter with its sets, then: repeat the ones she did not know, the next
+   set, back to the chapter. After the last set: "I finished the chapter" */
+function quizEnd({ c, s, cur, marks, questions, sc }){
   const { k, u, open } = quizCount(cur, marks);
   const redoLabel = u === 1 ? 'לחזור על השאלה שלא ידעתי' : `לחזור על ${nf.format(u)} שלא ידעתי`;
-  const action = u ? button(redoLabel, { kind: 'milk', wide: true, orb: 'redo', trail: true, attrs: { 'data-sess': 'redo' } }) : '';
-  const back = `<div class="qz-back">${button('חזרה לשאלות', { kind: 'ghost', sm: true, ic: 'back', attrs: { 'data-step': -1 } })}</div>`;
-  const hasNextSet = s.si < s.sets.length - 1;
-  const onward = hasNextSet ? dock(button('המנה הבאה', { ...BIG, orb: 'go', attrs: { 'data-sess': 'next' } })) : doneBox(c);
-  return setResult({ title: quizEndTitle(s), k, u, open, total: cur.length, action }) + back + onward + RESET_ROW;
+  const redo = u ? button(redoLabel, { ...BIG, orb: 'redo', attrs: { 'data-sess': 'redo' } }) : '';
+  const hasNextSet = !s.mixed && s.si < s.sets.length - 1;
+  const onward = hasNextSet ? button(`למנה ${nf.format(s.si + 2)}`, { kind: 'ghost', wide: true, attrs: { 'data-sess': 'next' } }) : doneBox(c);
+  const toChapter = button('חזרה לפרק', { kind: 'link', wide: true, href: `#summary-${c.num}` });
+  return setResult({ title: quizEndTitle(s), sub: c.he, k, u, open, total: cur.length })
+    + chapterTally(sc, chapterSets(questions.length, marks)) + `<div class="qz-acts">${redo}${onward}${toChapter}</div>`;
+}
+
+/* ---------- the options sheet ---------- */
+
+const RESET_CONFIRM = confirmBox({ text: 'למחוק את כל הסימונים בפרק הזה?',
+  yes: { label: 'כן, לאפס', attrs: { 'data-reset': 'yes' } }, no: { label: 'ביטול', attrs: { 'data-reset': 'no' } } });
+
+/* which questions, which set (in ordered practice), random order, and clearing the chapter's marks */
+function quizSheet({ s, sc }){
+  const counts = { all: sc.total, open: sc.open, u: sc.u, k: sc.k };
+  const which = pickGrid({ name: 'filter', label: 'אילו שאלות', value: s.filter, options: FILTERS.map(([value, text]) => ({ value, text, count: counts[value] })) });
+  const n = s.sets.length;
+  const stepper = roundBtn('back', 'המנה הקודמת', { kind: 'soft', attrs: { 'data-setstep': -1, disabled: s.si <= 0 } })
+    + roundBtn('next', 'המנה הבאה', { kind: 'soft', attrs: { 'data-setstep': 1, disabled: s.si >= n - 1 } });
+  const sets = !s.mixed && n > 1 ? `<h3>מנה</h3>${ctlRow(`מנה ${nf.format(s.si + 1)} מתוך ${nf.format(n)}`, stepper)}` : '';
+  const reset = resetAsked ? RESET_CONFIRM : button('איפוס הסימונים בפרק', { kind: 'link danger', wide: true, attrs: { 'data-reset': 'ask' } });
+  return sheet({ title: 'אפשרויות תרגול', close: { 'data-sheet': 'close' }, rise: sheetRises,
+    body: `<h3>אילו שאלות</h3>${which}${sets}<h3>סדר</h3>${switchRow('סדר אקראי', s.mixed, { 'data-shuffle': 1 })}${reset}` });
 }
 
 /* ---------- the screen ---------- */
 
-function quizPractice(v){
-  const { s, cur } = v;
-  if (s.pos >= cur.length) return `<main id="main" class="wrap qz run" tabindex="-1">${quizTop(v)}${quizEnd(v)}</main>`;
-  return `<main id="main" class="wrap qz run" tabindex="-1">${quizTop(v)}${quizQuestion(v, quizQuestionState(v))}</main>`;
-}
-
 function quiz(c){
   if (!ensure(c)) return waitView(c, 'quiz');
-  const v = quizViewState(c);
-  const shownId = v.s.run ? qa(c.num)[v.cur[v.s.pos]]?.id : null;
+  if (!qa(c.num).length) return navbar(c, 'quiz') + `<main id="main" class="wrap qz" tabindex="-1">${chapterHead(c, 'quiz')}<p class="card empty">אין עדיין שאלות בפרק הזה.</p>${doneBox(c)}</main>`;
+  const v = quizViewState(c), { s, cur } = v;
+  const atEnd = cur.length > 0 && s.pos >= cur.length;
+  const shownId = cur.length && !atEnd ? v.questions[cur[s.pos]].id : null;
   if (ui.edit && !(ui.edit.kind === 'q' && ui.edit.id === shownId)) ui.edit = null;       // the form belongs to another question or screen
-  if (v.s.run) return syncNotice() + quizPractice(v);
-  return navbar(c, 'quiz') + `<main id="main" class="wrap qz" tabindex="-1">${chapterHead(c, 'quiz')}${quizOpening(v)}</main>`;
+  if (atEnd) sheetOpen = false;
+  const body = atEnd ? quizEndTop(v) + quizEnd(v)
+    : cur.length ? quizTop(v) + quizQuestion(v, quizQuestionState(v))
+    : practiceBar({ start: quizExit(c), end: quizOptionsBtn(), title: c.he }) + `<p class="card empty">אין שאלות בסינון הזה. אפשר לבחור סינון אחר באפשרויות התרגול.</p>`;
+  /* while the sheet is open, everything behind it is out of reach */
+  return `<div${sheetOpen ? ' inert' : ''}>${syncNotice()}<main id="main" class="wrap qz run${atEnd ? ' end' : ''}" tabindex="-1">${body}</main></div>${sheetOpen ? quizSheet(v) : ''}`;
 }
 
-/* ---------- clicks: one handler per kind of button, each gets (button, session, chapter number) ---------- */
+/* ---------- marking, turning, moving ---------- */
+
+/* marks a question and moves to the next one: the buttons, the keys 1 and 2, and a swipe all come here */
+function quizSetMark(s, num, i, v){
+  const marks = A(num);
+  undoPush(s.undo, +i, marks[i]);
+  marks[i] = v;
+  s.pos++;
+  save();
+  render(true);
+  quizScrollTop();
+  quizFocus('.flip-f [data-reveal]', '.choice', '#main');
+}
+
+function quizMark(t, s, num){ quizSetMark(s, num, t.dataset.mark, t.dataset.v); }
+
+/* correcting the mark of a multiple-choice question, in place */
+function quizFix(t, s, num){
+  A(num)[t.dataset.fix] = t.dataset.v;
+  save();
+  render(true);
+  quizFocus(`[data-fix][data-v="${t.dataset.v}"]`);
+}
 
 function quizPickOption(t, s, num){
   if (t.getAttribute('aria-disabled') === 'true') return;
-  const i = t.dataset.i, choice = +t.dataset.opt;
+  const i = t.dataset.i, choice = +t.dataset.opt, marks = A(num);
+  undoPush(s.undo, +i, marks[i]);
   ui.pick[quizKeyOf(num, i)] = choice;
-  A(num)[i] = choice === qa(num)[i].c ? 'k' : 'u';
+  marks[i] = choice === qa(num)[i].c ? 'k' : 'u';
   save();
   render(true);
   quizFocus('.dock [data-step]');
@@ -267,58 +328,100 @@ function quizMove(s, by){
 
 function quizStep(t, s){ quizMove(s, +t.dataset.step); }
 
-/* pressing the mark that is already set clears it; when repeating mistakes it confirms it and moves on */
-function quizMark(t, s, num){
-  const i = t.dataset.mark, v = t.dataset.v, marks = A(num);
-  const clear = marks[i] === v && !s.redo;
-  if (clear) delete marks[i];
-  else {
-    marks[i] = v;
-    s.pos++;
+/* back to the question before. A mark made on it in this visit is undone: the question gets back the mark it had
+   before (or none), and opens on its question again. A mark from an earlier visit is left as it is */
+function quizBack(t, s, num){
+  if (s.pos <= 0) return;
+  s.pos--;
+  const i = quizCurrent(s)[s.pos], was = undoTake(s.undo, i);
+  if (was) {
+    const marks = A(num), key = quizKeyOf(num, i);
+    if (was.prev) marks[i] = was.prev; else delete marks[i];          // deleting empties the mark, so the change also reaches her other devices
+    shown[key] = false;
+    delete ui.pick[key];
+    save();
   }
-  save();
   render(true);
-  if (!clear) quizScrollTop();
+  quizScrollTop();
+  quizFocus('[data-back]', '#main');
 }
 
-/* An open question turns in place, so the card is seen turning, and only the bottom buttons are drawn again.
-   A multiple-choice question has one face: showing its answer draws the card again. */
+/* An open question turns in place, so the card is seen turning. A multiple-choice question has one face:
+   showing its answer draws the card again. */
 function quizToggleAnswer(t, s, num){
-  const i = t.dataset.reveal, open = !quizIsOpen(num, i);
-  shown[quizKeyOf(num, i)] = open;
-  const v = quizViewState(chById[num]), st = quizQuestionState(v);
-  if (st.mcq) render(true);
-  else {
-    turnCard(app.querySelector('.flip'), open);
-    app.querySelector('.dock').outerHTML = quizQuestionDock(v, st);
+  const i = quizCurrent(s)[s.pos], key = quizKeyOf(num, i), q = qa(num)[i];
+  if (!q) return;
+  const open = !(ui.pick[key] != null || (shown[key] ?? (!!q.o && !!A(num)[i])));
+  shown[key] = open;
+  if (q.o) {
+    render(true);
+    quizFocus(open ? '[data-mark][data-v="k"]' : '.dock [data-reveal]');
+    return;
   }
-  quizFocus(open ? '[data-mark][data-v="k"]' : '.dock [data-reveal]');
+  turnCard(app.querySelector('.flip'), open);
+  quizFocus(open ? '.flip-b [data-reveal]' : '.flip-f [data-reveal]');
 }
 
-/* the steps of a session: start or continue it, leave it for the opening state,
-   repeat the questions marked "did not know", go to the next set */
+/* the steps at the end of a set: repeat the questions marked "did not know", go to the next set */
 const QUIZ_SESSION = {
-  start(s){ s.run = s.started = true; },
-  close(s){ s.run = false; },
   redo(s, num){
     const marks = A(num);
     s.redo = quizCurrent(s).filter(i => marks[i] === 'u');
     s.redo.forEach(i => { const key = quizKeyOf(num, i); shown[key] = false; delete ui.pick[key]; });
-    s.pos = 0;
   },
   next(s){
     s.redo = null;
     s.si++;
-    s.pos = 0;
   },
 };
 
 function quizSessionStep(t, s, num){
-  const step = t.dataset.sess;
-  QUIZ_SESSION[step](s, num);
+  QUIZ_SESSION[t.dataset.sess](s, num);
+  s.pos = 0;
+  s.undo = [];
   render(true);
   quizScrollTop();
-  quizFocus(step === 'close' ? '[data-sess="start"]' : '#main');
+  quizFocus('#main');
+}
+
+/* ---------- the options sheet: opening, closing, and its controls ---------- */
+
+function quizOpenSheet(){
+  sheetOpen = sheetRises = true;
+  resetAsked = false;
+  render(true);
+  sheetRises = false;
+  quizFocus('.sheet h2');
+}
+
+/* closing gives the focus back to the button that opened the sheet */
+function quizCloseSheet(){
+  sheetOpen = resetAsked = false;
+  render(true);
+  quizFocus('[data-opts]', '#main');
+}
+
+/* another filter or order builds the session again (quizSession) */
+function quizPickFilter(t){
+  filter = t.dataset.filter;
+  render(true);
+  quizFocus(`[data-filter="${filter}"]`);
+}
+
+function quizShuffle(){
+  mixed = !mixed;
+  render(true);
+  quizFocus('[data-shuffle]');
+}
+
+function quizSetStep(t, s){
+  const by = +t.dataset.setstep;
+  s.si = Math.max(0, Math.min(s.si + by, s.sets.length - 1));
+  s.pos = 0;
+  s.redo = null;
+  s.undo = [];
+  render(true);
+  quizFocus(`[data-setstep="${by}"]`, `[data-setstep="${-by}"]`);
 }
 
 function quizForgetChapter(num){
@@ -331,21 +434,25 @@ function quizForgetChapter(num){
   save();
 }
 
-/* resetting asks first, in place. After a reset the screen is back at its opening state */
+/* resetting asks first, in the sheet. After a reset the sheet closes and practice starts from the first question */
 function quizReset(t, s, num){
   const step = t.dataset.reset;
-  if (step === 'ask') {
-    document.getElementById('resetRow').innerHTML = RESET_CONFIRM;
-    quizFocus('[data-reset="no"]');
+  if (step === 'yes') {
+    quizForgetChapter(num);
+    filter = 'all';
+    quizCloseSheet();
+    quizScrollTop();
     return;
   }
-  if (step === 'yes') quizForgetChapter(num);
+  resetAsked = step === 'ask';
   render(true);
-  if (step === 'yes') quizScrollTop();
-  quizFocus('[data-reset="ask"]');
+  quizFocus(resetAsked ? '[data-reset="no"]' : '[data-reset="ask"]');
 }
 
-const QUIZ_CLICKS = { opt: quizPickOption, jump: quizJump, step: quizStep, mark: quizMark, reveal: quizToggleAnswer, sess: quizSessionStep, reset: quizReset };
+/* ---------- clicks: one handler per kind of button, each gets (button, session, chapter number) ---------- */
+
+const QUIZ_CLICKS = { opt: quizPickOption, jump: quizJump, step: quizStep, mark: quizMark, fix: quizFix, reveal: quizToggleAnswer, back: quizBack,
+  sess: quizSessionStep, opts: quizOpenSheet, sheet: quizCloseSheet, filter: quizPickFilter, shuffle: quizShuffle, setstep: quizSetStep, reset: quizReset };
 
 function quizClick(t, r){
   const s = ui.sess[r.c.num];
@@ -355,63 +462,116 @@ function quizClick(t, r){
   return true;
 }
 
-/* A press anywhere on the card of an open question turns it, like the button. A press on the longer explanation,
-   on a form control, or one that ends a text selection, is not a turn. (Buttons and links go to quizClick.) */
-function quizCardTap(e){
-  if (!e.target.closest?.('.flip.tap') || e.target.closest('details,input,textarea,select,label')) return;
+/* A press that is not on a button. On the dimmed page behind the sheet it closes the sheet. Anywhere on the card of
+   an open question it turns the card; a press on the longer explanation, on a form control, or one that ends a text
+   selection, is not a turn. (Buttons, links and figures go to quizClick and to the figure's own handler.) */
+function quizPress(e, r){
+  const s = ui.sess[r.c.num];
+  if (!s || !e.target.closest) return;
+  if (e.target.closest('.scrim')) { quizCloseSheet(); return; }
+  if (!e.target.closest('.flip.tap') || e.target.closest('details,input,textarea,select,label')) return;
   if (String(window.getSelection())) return;
-  app.querySelector('[data-reveal]')?.click();
+  quizToggleAnswer(null, s, r.c.num);
 }
 
-/* ---------- keyboard and the two menus ---------- */
+/* ---------- swiping the card: to the right "knew it", to the left "did not know" ----------
+   A shortcut for a finger (or a pen); the two buttons stay. The first movement decides: up or down is scrolling
+   inside the card and is left alone, sideways is a swipe. While it lasts the card follows the finger: the only thing
+   set here is the number --drag on the card, and the classes; how the card looks from it is in css/components.css. */
+let swipe = null, swiped = false;
 
+function quizSwipeStart(e){
+  swipe = null;
+  if (!e.isPrimary || e.pointerType === 'mouse' || parse().view !== 'quiz') return;
+  const card = e.target.closest?.('.flip.swipe');
+  if (!card || e.target.closest('input,textarea,select')) return;
+  swipe = { card, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false };
+}
+
+function quizSwipeMove(e){
+  if (!swipe || e.pointerId !== swipe.id) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, { card } = swipe;
+  if (!swipe.on) {
+    if (Math.hypot(dx, dy) < SWIPE_LOCK) return;
+    if (Math.abs(dx) <= Math.abs(dy)) { swipe = null; return; }
+    swipe.on = true;
+    card.classList.add('drag');
+  }
+  swipe.dx = dx;
+  card.style.setProperty('--drag', String(Math.round(dx)));
+  card.classList.toggle('to-k', dx >= SWIPE_MARK);
+  card.classList.toggle('to-u', dx <= -SWIPE_MARK);
+}
+
+/* letting go: far enough marks the question, like the button; less than that and the card springs back */
+function quizSwipeEnd(e){
+  if (!swipe || e.pointerId !== swipe.id) return;
+  const { card, dx, on } = swipe;
+  swipe = null;
+  if (!on) return;
+  swiped = true;                      // the click of this same press, if the browser sends one, comes before any timer
+  setTimeout(() => { swiped = false; }, 0);
+  card.classList.remove('drag', 'to-k', 'to-u');
+  card.style.removeProperty('--drag');
+  const r = parse(), s = r.c && ui.sess[r.c.num];
+  if (e.type !== 'pointerup' || Math.abs(dx) < SWIPE_MARK || !s || !card.isConnected) return;
+  quizSetMark(s, r.c.num, quizCurrent(s)[s.pos], dx > 0 ? 'k' : 'u');
+}
+
+/* a swipe is not also a press: the click that may follow it does not turn the card and does not reach a button */
+function quizSwipeClick(e){
+  if (!swiped) return;
+  swiped = false;
+  e.stopPropagation();
+  e.preventDefault();
+}
+
+app.addEventListener('pointerdown', quizSwipeStart);
+app.addEventListener('pointermove', quizSwipeMove);
+app.addEventListener('pointerup', quizSwipeEnd);
+app.addEventListener('pointercancel', quizSwipeEnd);
+app.addEventListener('click', quizSwipeClick, true);
+
+/* ---------- keyboard ----------
+   Space or Enter turn the card, 1 and 2 mark it (in multiple choice 1–6 choose an option). The right arrow is the
+   back button; the left arrow goes on to the next question without marking. Esc closes the sheet, or leaves practice */
 function quizKey(e, r){
-  if (r.view !== 'quiz' || e.target.closest('input,textarea,select') || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (r.view !== 'quiz' || e.altKey || e.ctrlKey || e.metaKey) return;
   const figure = document.getElementById('lb');
   if (figure && !figure.hidden) return;                 // an enlarged figure is open: the keys are its own
   const s = ui.sess[r.c.num];
+  if (!s) return;
+  const box = app.querySelector('.sheet');
+  if (box) {                                            // the sheet is open: the keys are its own
+    if (e.key === 'Escape') { e.preventDefault(); quizCloseSheet(); }
+    else trapTab(e, box);
+    return;
+  }
+  if (e.target.closest('input,textarea,select')) return;
   const press = selector => {
     const button = app.querySelector(selector);
     if (!button || button.disabled) return;
     e.preventDefault();
     button.click();
   };
-  /* the arrows also reach the end of the set from its last question */
-  const move = by => {
-    if (!s || !s.run || ui.edit) return;
-    e.preventDefault();
-    quizMove(s, by);
-  };
   const onControl = ['BUTTON', 'A', 'SUMMARY'].includes(e.target.tagName);
-  if (e.key === ' ' || e.key === 'Enter') { if (!onControl) press('[data-reveal],[data-sess="start"]'); }
-  else if (e.key === 'ArrowLeft') move(1);
-  else if (e.key === 'ArrowRight') move(-1);
-  else if (e.key === 'Escape') press('[data-sess="close"]');
+  if (e.key === 'Escape') location.hash = `#summary-${r.c.num}`;
+  else if (e.key === ' ' || e.key === 'Enter') { if (!onControl) press('[data-reveal]'); }
+  else if (e.key === 'ArrowRight') press('[data-back]');
+  else if (e.key === 'ArrowLeft') { if (!ui.edit && s.pos < quizCurrent(s).length) { e.preventDefault(); quizMove(s, 1); } }
   else if (/^[1-6]$/.test(e.key) && app.querySelector('.choice:not([aria-disabled])')) press(`.choice[data-opt="${+e.key - 1}"]`);
   else if (e.key === '1') press('[data-mark][data-v="k"]');
   else if (e.key === '2') press('[data-mark][data-v="u"]');
 }
 
-function quizChange(e, r){
-  const menu = e.target.dataset.sel;
-  if (!menu) return;
-  const s = ui.sess[r.c.num];
-  if (menu === 'filter') { filter = e.target.value; delete ui.sess[r.c.num]; }
-  else if (s) { s.si = +e.target.value; s.pos = 0; s.redo = null; s.started = false; }
-  render(true);
-  quizFocus(`[data-sel="${menu}"]`);
-}
-
-/* On leaving the page practice stops. A session she started waits for her ("continue"), unless it reached the
-   end of its last set; one she never started is built again next time, from the marks as they are then. */
+/* On leaving the page the visit is over: the next one starts from the marks as they are then, with all the
+   questions and with nothing to undo. Only the choice of random order stays, until the app is closed */
 function quizLeave(){
-  filter = null;
-  for (const num in ui.sess) {
-    const s = ui.sess[num];
-    const over = s.si >= s.sets.length - 1 && s.pos >= quizCurrent(s).length;
-    if (!s.started || over) delete ui.sess[num];
-    else s.run = false;
+  filter = 'all';
+  sheetOpen = resetAsked = false;
+  for (const store of [ui.sess, shown, ui.pick]) {
+    for (const key in store) delete store[key];
   }
 }
 
-registerScreen('quiz', { view: r => quiz(r.c), click: quizClick, press: quizCardTap, key: quizKey, change: quizChange, route: quizLeave });
+registerScreen('quiz', { view: r => quiz(r.c), click: quizClick, press: quizPress, key: quizKey, route: quizLeave });

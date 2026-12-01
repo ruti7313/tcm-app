@@ -1,18 +1,11 @@
 /* Questions screen: layout only. Every component here comes from css/components.css. */
 
 /* keyboard focus never lands under the bar or under the bottom buttons */
-html[data-view="quiz"]{scroll-padding:var(--barh) 0 var(--s-112)}
+html[data-view="quiz"]{scroll-padding:var(--barh) 0 var(--practice-bottom)}
 
-/* the opening state: the filter and the set side by side, then "start" */
-.qz-open{display:grid;gap:var(--s-12);margin-top:var(--s-24)}
-.qz-open .tag{justify-self:center}
-.qz-open .sub{margin:0;text-align:center}
-.qz-reset{display:flex;justify-content:center;margin-top:var(--s-20)}
-.qz-reset .ask{flex:1;margin-top:0}
-.qz-hint{text-align:center}
-
-/* practice: no bar, and the page keeps room at the bottom for the floating buttons */
-.qz.run{padding-top:calc(var(--s-12) + env(safe-area-inset-top));padding-bottom:calc(var(--s-112) + var(--s-20))}
+/* practice: no bar. The top of the page and the room kept for the floating buttons are the two heights that the
+   card's own height is worked out from (--practice-top, --practice-bottom) */
+.qz.run{padding-top:calc(var(--s-12) + env(safe-area-inset-top));padding-bottom:var(--practice-bottom)}
 .qz.run .flip,.qz.run>.card,.qz.run .result{margin-top:var(--s-16)}
 
 /* inside a card face: the tags at the start of the top row, the face's buttons at its end */
@@ -20,10 +13,7 @@ html[data-view="quiz"]{scroll-padding:var(--barh) 0 var(--s-112)}
 .qz-tools{flex:none}
 .qz-fix{align-items:center;justify-content:center;margin-top:var(--s-12)}
 
-/* the end of a set */
-.qz-back{display:flex;justify-content:center;margin-top:var(--s-16)}
-
-/* the keyboard hint is for a keyboard */
-@media (pointer:coarse){
-  .qz-hint{display:none}
-}
+/* the end of a set: nothing floats, and the buttons stand one under the other */
+.qz.end{padding-bottom:var(--s-48)}
+.qz-acts{display:grid;gap:var(--s-8);margin-top:var(--s-14)}
+.qz-acts .donebox,.qz-acts .donebox+.btn{margin-top:0}

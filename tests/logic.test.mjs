@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 const { mergeProgress } = await import('../js/sync.js');
 const { vnum } = await import('../js/pack.js');
 const { md, esc } = await import('../js/ui.js');
-const { chunkSets } = await import('../js/quiz.js');
+const { chunkSets, shuffleList, nextOpenSet, chapterSets, undoPush, undoTake } = await import('../js/quiz.js');
+const { scoreRing } = await import('../js/ui.js');
 const { norm } = await import('../js/core.js');
 
 test('progress: merging two devices keeps marks from both, and the newer one wins on a conflict', () => {
@@ -61,4 +62,77 @@ test('practice sets: about 15 questions each, and a short tail joins the set bef
   assert.deepEqual(sizes(34), [15, 19], 'a tail of 4 is too short to stand alone');
   assert.deepEqual(sizes(35), [15, 15, 5]);
   assert.deepEqual(chunkSets([4, 9, 11]), [[4, 9, 11]], 'the questions keep their order');
+});
+
+// a random source that repeats: the same numbers give the same order
+const dice = seed => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+test('random order: one shuffled sequence of the same questions, decided by the random source it is given', () => {
+  const list = Array.from({ length: 40 }, (_, i) => i * 2);
+  const a = shuffleList(list, dice(7)), b = shuffleList(list, dice(7)), c = shuffleList(list, dice(8));
+  assert.deepEqual(a, b, 'the same source gives the same order');
+  assert.notDeepEqual(a, c, 'another source gives another order');
+  assert.notDeepEqual(a, list, 'the order changed');
+  assert.deepEqual([...a].sort((x, y) => x - y), list, 'every question is there once');
+  assert.deepEqual(list, Array.from({ length: 40 }, (_, i) => i * 2), 'the list it was given is not touched');
+  assert.deepEqual(shuffleList([], dice(1)), []);
+  assert.deepEqual(shuffleList([5], dice(1)), [5]);
+});
+
+test('entry: practice opens on the first set that still has a question without a mark', () => {
+  const sets = [[0, 1, 2], [3, 4, 5], [6, 7]];
+  assert.equal(nextOpenSet(sets, {}), 0);
+  assert.equal(nextOpenSet(sets, { 0: 'k', 1: 'u', 2: 'k' }), 1);
+  assert.equal(nextOpenSet(sets, { 0: 'k', 1: 'u', 2: 'k', 3: 'k', 4: '', 5: 'k' }), 1, 'a cleared mark counts as no mark');
+  assert.equal(nextOpenSet(sets, { 0: 'k', 1: 'k', 2: 'k', 3: 'k', 4: 'k', 5: 'k', 6: 'u', 7: 'u' }), 0, 'all complete: back to the first set');
+  assert.equal(nextOpenSet([], {}), 0);
+});
+
+test('the row of sets at the end of a set counts the whole chapter, not the filtered practice', () => {
+  const marks = {};
+  for (let i = 0; i < 15; i++) marks[i] = i % 2 ? 'k' : 'u';        // set 1 complete
+  marks[20] = 'k';                                                  // set 2 started
+  const row = chapterSets(49, marks);
+  assert.deepEqual(row.map(s => s.done), [true, false, false], '49 questions: 15, 15, 19');
+  assert.deepEqual(row.map(s => s.next), [false, true, false], 'the next one is the first that is not complete');
+  marks[20] = '';
+  assert.deepEqual(chapterSets(49, marks).map(s => s.next), [false, true, false]);
+  assert.deepEqual(chapterSets(7, {}), [{ done: false, next: true }]);
+  assert.deepEqual(chapterSets(0, {}), []);
+  const all = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i, 'k']));
+  assert.deepEqual(chapterSets(30, all), [{ done: true, next: false }, { done: true, next: false }], 'a finished chapter has no next set');
+});
+
+test('undo: a mark made in this visit gives the question back the mark it had before', () => {
+  const stack = [];
+  undoPush(stack, 3, undefined);      // question 3 had no mark
+  undoPush(stack, 4, 'u');            // question 4 was "did not know" from an earlier visit
+  undoPush(stack, 5, '');
+  assert.deepEqual(undoTake(stack, 5), { i: 5, prev: '' });
+  assert.deepEqual(undoTake(stack, 4), { i: 4, prev: 'u' }, 'the earlier mark comes back, it is not deleted');
+  assert.equal(undoTake(stack, 9), null, 'a question that was not marked in this visit has nothing to undo');
+  assert.deepEqual(stack, [{ i: 3, prev: '' }], 'the rest of the stack is untouched');
+});
+
+test('undo: looked up by question, and the last mark of a question is the one undone', () => {
+  const stack = [];
+  undoPush(stack, 1, '');
+  undoPush(stack, 2, '');
+  undoPush(stack, 1, 'k');            // she jumped back to question 1 and marked it again
+  assert.deepEqual(undoTake(stack, 1), { i: 1, prev: 'k' });
+  assert.deepEqual(undoTake(stack, 1), { i: 1, prev: '' });
+  assert.equal(undoTake(stack, 1), null);
+  assert.deepEqual(stack, [{ i: 2, prev: '' }]);
+});
+
+test('the ring at the end of a set: green then red from the top, drawn as svg attributes only', () => {
+  const arcs = html => [...html.matchAll(/class="(val|miss)"[^>]*stroke-dasharray="([\d.]+) ([\d.]+)" stroke-dashoffset="([\d.-]+)"/g)].map(m => [m[1], +m[2], +m[4]]);
+  const both = arcs(scoreRing({ k: 11, u: 4, total: 15 }));
+  assert.equal(both.length, 2);
+  assert.ok(both[0][0] === 'val' && both[1][0] === 'miss');
+  assert.ok(both[0][1] + both[1][1] < 100 && both[0][1] > both[1][1], 'the arcs are a little short of their share, so they do not touch');
+  assert.ok(Math.abs((25 - both[1][2]) - (11 / 15 * 100 + 1.9)) < 0.01, 'the red arc starts where the green one ends');
+  assert.deepEqual(arcs(scoreRing({ k: 15, u: 0, total: 15 })), [['val', 100, 25]], 'all known: a whole ring');
+  assert.deepEqual(arcs(scoreRing({ k: 0, u: 0, total: 15 })), [], 'nothing marked: the empty track');
+  assert.ok(!/style=/.test(scoreRing({ k: 1, u: 1, total: 3 })));
 });

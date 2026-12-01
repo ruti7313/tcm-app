@@ -23,6 +23,8 @@ const ICONS = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   redo: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',
+  undo: '<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
   flip: '<path d="M21 12a9 9 0 0 0-15-6.7L3 8M3 3v5h5M3 12a9 9 0 0 0 15 6.7l3-2.7M21 21v-5h-5"/>',
   pin: '<path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
   clinic: '<path d="M11 2v2M5 2v2M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>',
@@ -37,7 +39,8 @@ const ICONS = {
 export function icon(name){ return `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`; }
 
 /* ---------- buttons and tags ---------- */
-/* A pill button. kind: fill (primary) / tint (secondary) / milk / ghost / soft (grey, inside a card) / danger.
+/* A pill button. kind: fill (primary) / tint (secondary) / milk / ghost / soft (grey, inside a card) / danger
+   / link (text only, underlined) / 'link danger' (red text, for an action that deletes).
    orb: an icon in a gradient circle, at the start, or at the end with trail. A link when href is given, otherwise a button. */
 export function button(label, { kind = 'fill', href, orb, trail, ic, sm, big, wide, attrs } = {}){
   const cls = ['btn', kind, sm && 'sm', big && 'big', wide && 'wide', orb && (trail ? 'trail' : 'lead')].filter(Boolean).join(' ');
@@ -49,7 +52,7 @@ export function button(label, { kind = 'fill', href, orb, trail, ic, sm, big, wi
 export function fileBtn(label, { id, kind = 'fill', wide } = {}){
   return `<label class="btn ${kind}${wide ? ' wide' : ''} file"><span>${esc(label)}</span><input type="file" id="${esc(id)}"></label>`;
 }
-/* A round button that holds only an icon, so it always gets a spoken label. kind: glass / ink / orb / plain / '' (white) */
+/* A round button that holds only an icon, so it always gets a spoken label. kind: glass / ink / orb / plain / soft (grey, on a white row) / '' (white) */
 export function roundBtn(name, label, { kind = 'glass', href, cls = '', attrs } = {}){
   const c = ['rbtn', kind, cls].filter(Boolean).join(' ');
   return href ? `<a class="${c}" href="${esc(href)}" aria-label="${esc(label)}"${attrsOf(attrs)}>${icon(name)}</a>` : `<button class="${c}" aria-label="${esc(label)}"${attrsOf({ type: 'button', ...attrs })}>${icon(name)}</button>`;
@@ -105,10 +108,12 @@ export function chapterNums(c){
 export function chapterHead(c, cur){
   return stackCard({ ...chapterNums(c), eyebrow: `חלק ${c.part.num}: ${c.part.he}`, title: c.he, en: c.en, level: 1, body: scoreBar(score(c.num), { labels: true }) + viewSwitch(c.num, cur) });
 }
-/* the top of practice, where there is no bar. top: markup across the top (the strip of the set). start: markup at the
-   start of the row (the way out). title and sub are text */
-export function practiceBar({ top = '', start = '', title, sub = '' }){
-  return `<header class="pbar">${top}${start}<div class="pbar-t"><h1>${esc(title)}</h1>${sub ? `<p class="num">${esc(sub)}</p>` : ''}</div></header>`;
+/* the top of practice, where there is no bar. top: markup across the top (the progress of the set). start and end:
+   markup at the two ends of the row (the way out; back and options). title, small and sub are text: the place
+   ("3" and, smaller, "of 15") and under it the chapter and the set. spoken: read before the title ("question") */
+export function practiceBar({ top = '', start = '', end = '', title, small = '', sub = '', spoken = '' }){
+  const heading = `${spoken ? `<span class="vh">${esc(spoken)} </span>` : ''}${esc(title)}${small ? ` <small>${esc(small)}</small>` : ''}`;
+  return `<header class="pbar">${top}<div class="pbar-s">${start}</div><div class="pbar-t"><h1 class="num">${heading}</h1>${sub ? `<p class="num">${esc(sub)}</p>` : ''}</div><div class="pbar-e">${end}</div></header>`;
 }
 
 /* ---------- progress ---------- */
@@ -118,11 +123,12 @@ export function meters(list){
     <div class="meter-t" role="img" aria-label="${esc(m.label)}: ${m.value} מתוך ${m.max}"><i style="width:${share(m.value, m.max)}%"></i></div></div>`;
   return `<div class="meters glass">${list.map(one).join('')}</div>`;
 }
-/* knew / did not know, in two colours. s: { k, u, total }. labels: the three figures above the line. mini: the thin line in the view switch */
-export function scoreBar(s, { labels, mini } = {}){
+/* knew / did not know, in two colours. s: { k, u, total }. labels: the three figures above the line. mini: the thin line
+   in the view switch. onBg: the line sits on the backdrop or on a clear glass. of: what the total counts, for the spoken label */
+export function scoreBar(s, { labels, mini, onBg, of = 'שאלות בפרק' } = {}){
   if (!s.total) return '';
   const open = s.total - s.k - s.u, part = n => pf.format(n / s.total);
-  const line = `<div class="pline${mini ? ' mini' : ''}" role="img" aria-label="ידעתי ${s.k}, לא ידעתי ${s.u}, מתוך ${s.total} שאלות בפרק"><i class="k" style="width:${share(s.k, s.total)}%"></i><i class="u" style="width:${share(s.u, s.total)}%"></i></div>`;
+  const line = `<div class="pline${mini ? ' mini' : ''}${onBg ? ' on-bg' : ''}" role="img" aria-label="ידעתי ${s.k}, לא ידעתי ${s.u}, מתוך ${s.total} ${esc(of)}"><i class="k" style="width:${share(s.k, s.total)}%"></i><i class="u" style="width:${share(s.u, s.total)}%"></i></div>`;
   return labels ? `<div class="pline-l num" aria-hidden="true"><span class="k">ידעתי ${part(s.k)}</span><span class="u">לא ידעתי ${part(s.u)}</span><span class="o">לא סימנתי ${part(open)}</span></div>${line}` : line;
 }
 export function pline(c){ return scoreBar(score(c.num)); }             // reads the app's state
@@ -138,6 +144,18 @@ export function strip(marks, pos, { jump } = {}){
 export function ring(v, max, size, label, { thick } = {}){
   const r = thick ? 13 : 15.9155, p = share(v, max);
   return `<svg class="ring${thick ? ' thick' : ''}" width="${size}" height="${size}" viewBox="0 0 36 36" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><circle class="trk" cx="18" cy="18" r="${r}"/>${p > 0 ? `<circle class="val" cx="18" cy="18" r="${r}" pathLength="100" stroke-dasharray="${p} ${100 - p}" stroke-dashoffset="25"/>` : ''}</svg>`;
+}
+/* the large ring at the end of a set: the share she knew (green) and the share she did not (red), one after the other
+   from the top. The rest of the ring stays empty. The arcs are drawn a little short, so their round ends do not touch */
+export function scoreRing({ k, u, total }){
+  const GAP = 1.9;                        // in hundredths of the ring: half the width of the line, and a little air
+  const arc = (cls, from, part) => {
+    if (part <= 0) return '';
+    const whole = part >= 100, len = whole ? 100 : Math.max(part - 2 * GAP, 0.01);
+    return `<circle class="${cls}" cx="18" cy="18" r="15.9155" pathLength="100" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${25 - (whole ? 0 : from + GAP)}"/>`;
+  };
+  const pk = share(k, total), pu = share(u, total);
+  return `<svg class="ring wide" viewBox="0 0 36 36" aria-hidden="true"><circle class="trk" cx="18" cy="18" r="15.9155"/>${arc('val', 0, pk)}${arc('miss', pk, pu)}</svg>`;
 }
 /* a number with a progress ring around it */
 export function ringNum(n, v, max, label){ return `<span class="ringed">${ring(v, max, 44, label)}<b class="num" aria-hidden="true">${esc(n)}</b></span>`; }
@@ -224,13 +242,16 @@ export function doneBox(c){ return doneRow({ num: c.num, done: !!state.learned[c
 /* A card with two faces; front and back are markup. Without back the card has one face and does not turn.
    on: the back is showing. turn: play the turn once, for a card that is drawn already turned. The hidden face is
    inert, so the keyboard and screen readers skip it. fit: the card fills the window between the top of practice
-   and the floating buttons, and long text scrolls inside it. tap: the card shows it can be pressed anywhere */
-export function flipCard({ front, back, on, turn, fit, tap, label = 'שאלה' }){
+   and the floating buttons, and long text scrolls inside it. tap: the card shows it can be pressed anywhere.
+   swipe: the card can be dragged sideways to mark it, and carries the two stamps that show while it is dragged.
+   state: 'drag' / 'to-k' / 'to-u', to draw a card as it looks in the middle of a swipe (the component bank) */
+export function flipCard({ front, back, on, turn, fit, tap, swipe, state = '', label = 'שאלה' }){
   const two = back != null;
   on = two && on;
-  const cls = ['flip', on && 'on', on && turn && 'turn', fit && 'fit', tap && 'tap'].filter(Boolean).join(' ');
+  const cls = ['flip', on && 'on', on && turn && 'turn', fit && 'fit', tap && 'tap', swipe && 'swipe', state].filter(Boolean).join(' ');
+  const stamps = swipe ? `<div class="flip-sw" aria-hidden="true"><span class="flip-stamp k">ידעתי</span><span class="flip-stamp u">לא ידעתי</span></div>` : '';
   return `<section class="${cls}" aria-live="polite" aria-label="${esc(label)}"><div class="flip-in">
-    <div class="card flip-f"${on ? ' inert' : ''}>${front}</div>${two ? `<div class="card flip-b"${on ? '' : ' inert'}>${back}</div>` : ''}</div></section>`;
+    <div class="card flip-f"${on ? ' inert' : ''}>${front}</div>${two ? `<div class="card flip-b"${on ? '' : ' inert'}>${back}</div>` : ''}</div>${stamps}</section>`;
 }
 /* turns a card that is on the page, without drawing the screen again: the css animates the turn */
 export function turnCard(card, on){
@@ -239,7 +260,11 @@ export function turnCard(card, on){
   card.querySelector('.flip-f').inert = on;
   card.querySelector('.flip-b').inert = !on;
 }
-export function flipHint(text = 'אפשר גם להקיש על הקלף'){ return `<p class="flip-hint">${icon('flip')}${esc(text)}</p>`; }
+/* the strip at the bottom of the question face. It is the button that turns the card, for the keyboard and for
+   screen readers; a press anywhere else on the card does the same */
+export function flipHint(text = 'מקישים על הכרטיס כדי לראות את התשובה', attrs){
+  return `<button class="flip-hint"${attrsOf({ type: 'button', ...attrs })}>${icon('flip')}<span>${esc(text)}</span></button>`;
+}
 /* a longer explanation that opens in place. html is markup */
 export function extraBox(html, label = 'הסבר מורחב'){ return `<details class="extra"><summary class="btn soft sm"><span>${esc(label)}</span>${icon('down')}</summary><div class="prose">${html}</div></details>`; }
 /* multiple choice. i: the question's place (data-i). correct: the right option. pick: the learner's choice.
@@ -256,27 +281,61 @@ export function choiceList({ i, options, correct, pick, done }){
 }
 /* the answer as a speech bubble. kind: '' / ok / bad colours the label. html is markup */
 export function replyBox({ label = 'תשובה', kind = '', html }){ return `<div class="reply${kind ? ' ' + kind : ''}"><b>${esc(label)}</b>${html}</div>`; }
-/* "knew it" and "did not know". i: the question's place. mark: the mark it has now ('k' / 'u' / '') */
-export function markBtns({ i, mark }){
-  const one = (v, name, ic) => `<button class="mark ${v} glass" data-mark="${esc(i)}" data-v="${v}" aria-pressed="${mark === v}"><i aria-hidden="true">${icon(ic)}</i><span>${name}</span></button>`;
+/* "knew it" and "did not know": each marks the question and moves on. i: the question's place */
+export function markBtns({ i }){
+  const one = (v, name, ic) => `<button class="mark ${v} glass" data-mark="${esc(i)}" data-v="${v}"><i aria-hidden="true">${icon(ic)}</i><span>${name}</span></button>`;
   return one('k', 'ידעתי', 'check') + one('u', 'לא ידעתי', 'x');
 }
-/* previous · "question 3 of 15" · next. pos counts from 0. toEnd: "next" also works on the last one,
-   when something comes after it (the end of the set) */
-export function stepRow({ pos, total, noun = 'שאלה', toEnd }){
-  return `<div class="steps">${button('הקודמת', { kind: 'ghost', sm: true, ic: 'back', attrs: { 'data-step': -1, disabled: pos <= 0 } })}<span class="steps-p num">${noun} ${nf.format(pos + 1)} <small>מתוך ${nf.format(total)}</small></span>${button('הבאה', { kind: 'ghost', sm: true, ic: 'next', trail: true, attrs: { 'data-step': 1, disabled: !toEnd && pos >= total - 1 } })}</div>`;
+/* the floating action area at the bottom. html: one button, or two with two */
+export function dock(html, { two } = {}){
+  return `<div class="dock${two ? ' two' : ''}"><div class="dock-in">${html}</div></div>`;
 }
-/* the floating action area at the bottom. html: one button, or two with two. note: a line of text above them */
-export function dock(html, { two, note } = {}){
-  return `<div class="dock${two ? ' two' : ''}"><div class="dock-in">${note ? `<p class="dock-note num">${esc(note)}</p>` : ''}${html}</div></div>`;
+/* the end of a set: a white card with confetti, a ring of how many she knew, and the figures as tags.
+   title and sub are text. open: questions of the set she did not mark */
+const CONFETTI = `<div class="confetti" aria-hidden="true">${'<i></i>'.repeat(18)}</div>`;
+export function setResult({ title, sub = '', k, u, open = 0, total }){
+  const count = (n, name, kind) => n || kind === 'k' ? tag(`${name} ${nf.format(n)}`, kind) : '';
+  return `<section class="result card" aria-live="polite" aria-label="${esc(title)}">${CONFETTI}<h2>${esc(title)}</h2>${sub ? `<p class="result-s">${esc(sub)}</p>` : ''}
+    <div class="result-n">${scoreRing({ k, u, total })}<p class="num"><b>${nf.format(k)}</b><small>מתוך ${nf.format(total)} ידעתי</small></p></div>
+    <div class="result-b num">${count(k, 'ידעתי', 'k')}${count(u, 'לא ידעתי', 'u')}${count(open, 'לא סימנתי', '')}</div></section>`;
 }
-/* the end of a set. action: markup for a button under the figures (repeat the ones she did not know) */
-export function setResult({ title, k, u, open = 0, total, action = '' }){
-  const bubble = (cls, n, name) => n || cls === 'k' ? `<div class="${cls}"><b>${nf.format(n)}</b>${name}</div>` : '';
-  return `<section class="result glass" aria-live="polite">${tag(title, 'on-bg')}
-    <p class="result-n num"><b>${nf.format(k)}</b><small>מתוך ${nf.format(total)}</small></p><p class="result-c">שאלות שידעתי</p>
-    <div class="result-b num">${bubble('k', k, 'ידעתי')}${bubble('u', u, 'לא ידעתי')}${bubble('o', open, 'לא סימנתי')}</div>${action}</section>`;
+/* the whole chapter, on a glass: how many questions are marked, the line of knew / did not know, how many are left,
+   and the chapter's sets. s: { k, u, total }. sets: [{ done, next }], in order; a chapter of one set shows no row */
+export function chapterTally(s, sets = []){
+  const marked = s.k + s.u, part = n => pf.format(s.total ? n / s.total : 0);
+  const one = (set, j) => set.done ? `<i class="done">${icon('check')}</i>` : `<i${set.next ? ' class="next"' : ''}>${nf.format(j + 1)}</i>`;
+  const done = sets.filter(set => set.done).length;
+  const row = sets.length > 1 ? `<div class="rounds num" role="img" aria-label="מנות בפרק: ${done} מתוך ${sets.length} הושלמו">${sets.map(one).join('')}</div>` : '';
+  return `<section class="tally glass" aria-label="בפרק כולו"><div class="tally-h"><b>בפרק כולו</b><span class="num">סימנת ${nf.format(marked)} מתוך ${nf.format(s.total)} שאלות</span></div>
+    ${scoreBar(s, { onBg: true })}<div class="pline-l on-bg num" aria-hidden="true"><span class="k">ידעתי ${part(s.k)}</span><span class="u">לא ידעתי ${part(s.u)}</span><span class="o">נשארו ${nf.format(s.total - marked)}</span></div>${row}</section>`;
 }
+
+/* ---------- a bottom sheet and what it holds ---------- */
+/* A dialog that rises from the bottom of the screen, over a dimmed page. body is markup. close: the attributes that
+   mark its close button and the dimmed page behind it (the screen closes the sheet on a press on either).
+   rise: it was opened just now, and comes up from the bottom (a sheet that is drawn again stays in place).
+   The screen keeps the focus inside it (trapTab) and makes the page behind it inert */
+export function sheet({ title, body, close, rise }){
+  return `<div class="scrim${rise ? ' rise' : ''}"${attrsOf(close)}></div><section class="sheet${rise ? ' rise' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-in"><i class="sheet-g" aria-hidden="true"></i>
+    <div class="sheet-h"><h2 tabindex="-1">${esc(title)}</h2>${roundBtn('x', 'סגירה', { kind: 'plain', attrs: close })}</div>${body}</div></section>`;
+}
+/* Tab and Shift+Tab stay inside box: from its last control to its first, and back. Call it on keydown */
+export function trapTab(e, box){
+  if (e.key !== 'Tab' || !box) return;
+  const stops = [...box.querySelectorAll('button,a[href],input,select,textarea,summary')].filter(el => !el.disabled && el.getClientRects().length);
+  if (!stops.length) return;
+  const first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
+  const out = !box.contains(at) || !stops.includes(at);
+  if (e.shiftKey ? (out || at === first) : (out || at === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+}
+/* a choice of one among a few. name: each button carries data-<name>="<value>". options: [{ value, text, count }] */
+export function pickGrid({ name, label, options, value }){
+  return `<div class="picks num" role="group" aria-label="${esc(label)}">${options.map(o => `<button class="pick" type="button" data-${esc(name)}="${esc(o.value)}" aria-pressed="${String(o.value) === String(value)}"><span>${esc(o.text)}</span>${o.count != null ? `<small>${nf.format(o.count)}</small>` : ''}</button>`).join('')}</div>`;
+}
+/* a row: a label at the start and controls (markup) at the end */
+export function ctlRow(label, end){ return `<div class="ctl"><span class="num" aria-live="polite">${esc(label)}</span><span class="ctl-e">${end}</span></div>`; }
+/* a row that is a switch: the whole row is the button */
+export function switchRow(label, on, attrs){ return `<button class="ctl" role="switch" aria-checked="${!!on}"${attrsOf({ type: 'button', ...attrs })}><span>${esc(label)}</span><i class="switch" aria-hidden="true"></i></button>`; }
 
 /* ---------- messages and forms ---------- */
 /* kind: '' (news: something to download) / ok / err / info / wait (loading). action: markup for a button.
@@ -295,10 +354,6 @@ export function field({ id, label, name = id, value = '', area, attrs }){
     ? `<textarea class="inp ta" id="${esc(id)}" name="${esc(name)}"${attrsOf(attrs)}>${esc(value)}</textarea>`
     : `<input class="inp" id="${esc(id)}" name="${esc(name)}" value="${esc(value)}"${attrsOf(attrs)}>`;
   return `<label class="lbl" for="${esc(id)}">${esc(label)}</label>${control}`;
-}
-/* a select menu. options: [[value, text]]. label is spoken, not shown */
-export function selectMenu({ name, label, options, value, attrs }){
-  return `<label class="sel"><span class="vh">${esc(label)}</span><select data-sel="${esc(name)}"${attrsOf(attrs)}>${options.map(([v, text]) => `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`;
 }
 /* a question asked in place before something that cannot be undone. yes and no: { label, attrs } */
 export function confirmBox({ text, yes, no }){

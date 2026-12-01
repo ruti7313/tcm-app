@@ -49,8 +49,10 @@
   /* knew it (green), did not know (red), in between (amber). -solid fills a shape, -on-bg is for the dark backdrop */
   --green:#14603f; --green-soft:#dff3e8; --green-solid:#2a9a6c; --green-on-bg:#8be8b9;
   --green-fill:linear-gradient(135deg,#35a878,#1f7f58);
+  --green-on-bg-text:#b6f3d4;
   --red:#a12f1e; --red-soft:#fde6e1; --red-solid:#e06050; --red-on-bg:#ff9a8d;
   --red-fill:linear-gradient(135deg,#e8705f,#c4452f);
+  --red-on-bg-text:#ffc2b9;
   --amber:#6b4a00; --amber-soft:#fdf1cf; --amber-solid:#d8a02a;
   --on-strong:#fff;
 
@@ -85,8 +87,9 @@
   --ink-rim:conic-gradient(from 215deg,rgba(255,255,255,.6),rgba(255,255,255,.1) 14%,rgba(255,255,255,.03) 36%,rgba(255,255,255,.34) 52%,rgba(255,255,255,.06) 68%,rgba(255,255,255,.14) 86%,rgba(255,255,255,.6));
   --ink-sheen:radial-gradient(120% 70% at 26% -20%,rgba(255,255,255,.2),transparent 56%);
   --ink-shadow:inset 0 -10px 16px -12px rgba(255,255,255,.2),0 12px 24px -12px rgba(32,8,16,.7);
-  /* the dimmed page behind an enlarged figure */
+  /* the dimmed page behind an enlarged figure, and the lighter one behind a bottom sheet (which does not blur) */
   --scrim:rgba(32,14,24,.72);
+  --scrim-soft:rgba(24,12,20,.5);
   --scrim-solid:#2b1c24;
   --scrim-blur:blur(10px);
 
@@ -96,6 +99,7 @@
   --shadow-orb:inset 0 -6px 10px -6px rgba(255,255,255,.4),0 8px 16px -8px rgba(32,8,16,.7);
   --shadow-knob:0 2px 6px rgba(32,8,16,.6),inset 0 0 0 1px rgba(255,255,255,.9);
   --shadow-well:inset 0 1px 2px rgba(32,8,16,.4);
+  --shadow-sheet:0 -14px 30px -14px rgba(32,8,16,.62);
   --ring-line:inset 0 0 0 1.5px rgba(24,24,24,.1);
   --knob:radial-gradient(circle at 35% 30%,#fff,#eadfe4 70%);
 
@@ -110,15 +114,14 @@
   --fs-20:1.25rem;
   --fs-21:1.3125rem;
   --fs-22:1.375rem;
-  --fs-23:1.4375rem;
   --fs-24:1.5rem;
   --fs-26:1.625rem;
+  --fs-27:1.6875rem;
   --fs-28:1.75rem;
   --fs-30:1.875rem;
-  --fs-36:2.25rem;
   --fs-44:2.75rem;
   --fs-48:3rem;
-  --fs-84:5.25rem;
+  --fs-76:4.75rem;
   --fs-92:5.75rem;
 
   /* weights: thin for the large numerals and titles, 600 for emphasis */
@@ -175,6 +178,7 @@
 
   /* sizes of the components */
   --line:1.5px;
+  --line-thick:3px;
   --tap:44px;
   --h-tag:28px;
   --h-btn-sm:44px;
@@ -192,7 +196,10 @@
   --col-wide:1180px;
   --col-narrow:560px;
   --side:280px;
-  --h-card:496px;
+  --h-card:596px;
+  --h-hint:52px;
+  --h-switch:32px;
+  --ring-lg:176px;
 
   /* motion */
   --ease-out:cubic-bezier(0.23,1,0.32,1);
@@ -201,9 +208,17 @@
   --t-200:200ms;
   --t-220:220ms;
   --t-420:420ms;
+  --t-600:600ms;
+  /* a card being swiped: how far it turns for every pixel it is dragged */
+  --swipe-tilt:.14deg;
+  --swipe-tilt-max:12deg;
+  --stamp-tilt:12deg;
 
   /* layout: --barh is the height hidden under the floating bar; --bar-rest is the bar before the page is scrolled */
   --bar-rest:72px;
   --barh:72px;
+  /* practice: what the top of the screen (the strip, the way out, the place) and the floating buttons take off the window's height */
+  --practice-top:96px;
+  --practice-bottom:120px;
 }
 html[data-view="summary"],html[data-view="quiz"]{--barh:124px}
