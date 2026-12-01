@@ -45,6 +45,8 @@
   --tint-soft:#f1e6ec;
   --tint-line:rgba(112,88,160,.5);
   --orb:linear-gradient(135deg,#7058a0 10%,#e06050 95%);
+  /* the words that a search found, marked inside the text */
+  --hl:rgba(224,96,80,.24);
 
   /* knew it (green), did not know (red), in between (amber). -solid fills a shape, -on-bg is for the dark backdrop */
   --green:#14603f; --green-soft:#dff3e8; --green-solid:#2a9a6c; --green-on-bg:#8be8b9;
@@ -200,6 +202,7 @@
   --h-hint:52px;
   --h-switch:32px;
   --ring-lg:176px;
+  --sign:40px;
 
   /* motion */
   --ease-out:cubic-bezier(0.23,1,0.32,1);

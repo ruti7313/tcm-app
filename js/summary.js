@@ -1,6 +1,7 @@
 /* Chapter summary screen: the study units of one chapter. */
-import { B, app, ensure, isAdmin, registerScreen } from './core.js';
-import { navbar, chapterHead, waitView, editBtn, editForm, unitCard, prose, pointList, noteBox, clinicBox, dataTable, figsHtml, quoteBox, wordTags, pointBox, unitList, doneBox } from './ui.js';
+import { B, app, ui, ensure, isAdmin, registerScreen } from './core.js';
+import { findQuery } from './find.js';
+import { navbar, chapterHead, waitView, editBtn, editForm, unitCard, prose, pointList, noteBox, clinicBox, dataTable, figsHtml, quoteBox, wordTags, pointBox, unitList, doneBox, markHits } from './ui.js';
 
 const has = list => !!(list && list.length);
 
@@ -44,8 +45,18 @@ function markReading(){
 }
 window.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(markReading); } }, { passive: true });
 
+/* a unit that was opened from a search result: the page goes to it, and the found words are marked in it */
+function showFound(){
+  const f = ui.found, card = f && document.getElementById('u' + f.i);
+  ui.found = null;
+  if (!card) return;
+  const first = markHits(card, findQuery(f.text), f.loose);
+  (first || card).scrollIntoView({ block: first ? 'center' : 'start' });
+}
+
 function summary(c){
   if (!ensure(c)) return waitView(c, 'summary');
+  if (ui.found && ui.found.num === c.num) queueMicrotask(showFound);
   const units = B.content[c.num].units;
   if (reading.num !== c.num) { reading.num = c.num; reading.i = 0; }
   /* drawing the page again (a wording fix, "I finished") keeps the folded list as the learner left it */

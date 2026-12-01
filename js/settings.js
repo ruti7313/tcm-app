@@ -142,7 +142,7 @@ async function sendThenSignOut(){
   else await signOut();
 }
 async function signOut(){
-  [USER_KEY, LS, DIRTY_KEY, 'tcm-last'].forEach(key => localStorage.removeItem(key));
+  [USER_KEY, LS, DIRTY_KEY, 'tcm-last', 'tcm-recent'].forEach(key => localStorage.removeItem(key));
   await Store.saveProgress(norm(null)).catch(() => {});
   location.hash = '';
   location.reload();

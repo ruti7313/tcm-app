@@ -38,10 +38,23 @@ export function save(){
 /* answers are stored by question id (from the content file), so a content update keeps every mark
    whose question still exists. The screens still work with the question's position: A(n)[i]. */
 export function A(n){
+  if (chById[n] && chById[n].found) return foundMarks(n);
   const ids = (chById[n] && chById[n].qids) || [];
   const raw = state.ans[n] || {};
   const key = k => (typeof k === 'string' && /^\d+$/.test(k) && ids[+k]) ? ids[+k] : k;
   return new Proxy(raw, { get: (t, k) => t[key(k)], set: (t, k, v) => { t[key(k)] = v; state.ans[n] = t; return true; }, deleteProperty: (t, k) => { t[key(k)] = ''; state.ans[n] = t; return true; } });
+}
+
+/* A list of questions that a search found is practised as if it were a chapter (chById[n].found), but it owns no
+   marks: place k of the list is question map[k].i of chapter map[k].num, and the mark is read and written there. */
+function foundMarks(n){
+  const map = (B.content[n] && B.content[n].map) || [];
+  const at = k => (typeof k === 'string' && /^\d+$/.test(k) && map[+k]) || null;
+  return new Proxy({}, {
+    get: (t, k) => { const m = at(k); return m ? A(m.num)[m.i] : undefined; },
+    set: (t, k, v) => { const m = at(k); if (m) A(m.num)[m.i] = v; return true; },
+    deleteProperty: (t, k) => { const m = at(k); if (m) delete A(m.num)[m.i]; return true; },
+  });
 }
 
 /* ---------- sending progress to the server ---------- */
@@ -55,7 +68,7 @@ export let user = null;
 function progSummary(){
   const T = totals(), chapters = {};
   ALL.forEach(c => { const s = score(c.num); if (s.k || s.u || state.learned[c.num] || c.num in state.ans || c.num in state.learned) chapters[c.num] = [s.k, s.u, s.total, state.learned[c.num] ? 1 : 0]; });
-  const r = parse(), last = r.c ? (r.c.label === 'מבוא' ? 'מבוא חלק ' + r.c.part.num : 'פרק ' + r.c.num) : (localStorage.getItem('tcm-last') || '');
+  const p = parse(), r = p.c && p.c.found ? {} : p, last = r.c ? (r.c.label === 'מבוא' ? 'מבוא חלק ' + r.c.part.num : 'פרק ' + r.c.num) : (localStorage.getItem('tcm-last') || '');
   if (r.c) localStorage.setItem('tcm-last', last);
   return { learned: T.learned, k: T.qK, u: T.qU, last, chapters };
 }
@@ -89,6 +102,7 @@ export function setLearned(num, v){ state.learned[num] = !!v; save(); }
 export function clearChapter(num){ const a = state.ans[num] || {}; for (const k in a) a[k] = ''; save(); }
 
 /* ---------- wording fixes from the admin screen, applied on top of the content file ---------- */
+export let textRev = 0;                // goes up whenever the wording of the content changes
 let EDITS = []; try { EDITS = JSON.parse(localStorage.getItem('tcm-edits') || '[]'); } catch (e) {}
 function applyEdits(num, d){
   if (!d) return d;
@@ -103,6 +117,7 @@ function setEdits(list){
   const s = JSON.stringify(list || []);
   if (s === localStorage.getItem('tcm-edits')) return false;
   localStorage.setItem('tcm-edits', s); EDITS = list || [];
+  textRev++;
   for (const k in B.content) delete B.content[k]; for (const k in loading) delete loading[k];
   return true;
 }
@@ -122,6 +137,7 @@ async function onEditSubmit(e){
       EDITS = EDITS.filter(x => !(x[0] === num && x[1] === kind && x[2] === id && x[3] === t.name)).concat([[num, kind, id, t.name, t.value.trim()]]);
     }
     localStorage.setItem('tcm-edits', JSON.stringify(EDITS));
+    textRev++;
     ui.edit = null; render(true);
   } catch (x) { st.textContent = 'השמירה נכשלה. צריך אינטרנט. אפשר לנסות שוב.'; f.querySelector('[type=submit]').disabled = false; }
 }
@@ -134,6 +150,9 @@ export function ensure(c){
   return false;
 }
 
+/* the text of a chapter with the wording fixes, without its figures: what the search reads */
+export async function chapterText(num){ return applyEdits(num, await Store.get('chapters', num)); }
+
 /* ---------- content update notices ---------- */
 export let installedMsg = null; try { installedMsg = JSON.parse(sessionStorage.getItem('tcm-installed') || 'null'); sessionStorage.removeItem('tcm-installed'); } catch (e) {}
 export let remoteUpd = null;
@@ -141,13 +160,14 @@ export function isAdmin(){ return !!(user && user.admin); }
 
 /* ---------- screens and the router ---------- */
 const screens = {}, clickers = [];
-/* a screen: { view(r) -> html, click(t, r, e) -> handled?, press(e, r), change(e, r), submit(e, r), key(e, r), route() }
+/* a screen: { view(r) -> html, click(t, r, e) -> handled?, press(e, r), change(e, r), input(e, r), submit(e, r), key(e, r), route() }
    click gets a press on a button, a link or an image; press gets a press anywhere else on the page */
 export function registerScreen(name, screen){ screens[name] = screen; }
 export function onClick(handler){ clickers.push(handler); }          // clicks that work on every screen
 export function parse(){
   const m = (location.hash || '').match(/^#(summary|quiz)-([a-z0-9]+(?:-\d+)?)$/);
   if (m && chById[m[2]] && chById[m[2]].ready) return { view: m[1], c: chById[m[2]] };
+  if (location.hash === '#search') return { view: 'search' };
   if (location.hash === '#settings') return { view: 'settings' };
   if (location.hash === '#admin') return { view: 'admin' };
   return { view: 'home' };
@@ -200,6 +220,7 @@ export function startApp(b){
     if (t.dataset.learn) { setLearned(t.dataset.learn, t.checked); render(true); }
     const r = parse(); screens[r.view].change?.(e, r);
   });
+  app.addEventListener('input', e => { const r = parse(); screens[r.view].input?.(e, r); });
   app.addEventListener('submit', e => { onEditSubmit(e); const r = parse(); screens[r.view].submit?.(e, r); });
   app.addEventListener('click', e => {
     const t = e.target.closest('button,a,img'), r = parse();

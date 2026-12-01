@@ -1,7 +1,8 @@
 /* Questions screen. It opens straight on a card: a press turns it, "knew it" and "did not know" (or a swipe
    to the right or to the left) mark it and move on. The questions come as one random sequence of the whole chapter;
    the practice options (which questions, ordered sets instead, reset) wait in a sheet at the bottom. */
-import { A, ui, app, qa, ensure, score, save, render, parse, registerScreen, clearChapter } from './core.js';
+import { B, A, ui, app, chById, qa, ensure, score, save, render, parse, registerScreen, clearChapter } from './core.js';
+import { Store } from './store.js';
 import { esc, nf, navbar, syncNotice, waitView, chapterHead, practiceBar, editBtn, editForm, figsHtml, md, doneBox, button, roundBtn, tag, strip, scoreBar,
   flipCard, turnCard, flipHint, extraBox, choiceList, replyBox, markBtns, dock, setResult, chapterTally, confirmBox,
   sheet, trapTab, pickGrid, ctlRow, switchRow } from './ui.js';
@@ -161,7 +162,9 @@ function quizPlace({ c, s }){
   return s.sets.length > 1 ? `${c.he} · מנה ${nf.format(s.si + 1)}` : c.he;
 }
 
-const quizExit = c => roundBtn('x', 'יציאה מהתרגול', { href: `#summary-${c.num}` });
+/* where leaving practice leads: the chapter, or the search results when the questions came from a search */
+const quizHome = c => (c.found ? '#search' : `#summary-${c.num}`);
+const quizExit = c => roundBtn('x', 'יציאה מהתרגול', { href: quizHome(c) });
 const quizBackBtn = off => roundBtn('undo', 'חזרה לשאלה הקודמת', { attrs: { 'data-back': 1, disabled: off } });
 const quizOptionsBtn = () => roundBtn('sliders', 'אפשרויות תרגול', { attrs: { 'data-opts': 1, 'aria-haspopup': 'dialog' } });
 
@@ -194,7 +197,8 @@ function quizQuestionState({ c, s, cur, marks, questions }){
 /* the row at the top of a card face: what the face is, the mark the question has, and the face's own buttons */
 function quizFaceTop(kind, { q, mark }, tools = ''){
   const was = mark ? tag(`סימנת: ${MARK_NAME[mark]}`, mark) : '';
-  return `<div class="flip-h"><span class="qz-tags">${tag(kind)}${was}</span><span class="qz-tools">${tools}${editBtn('q', q.id)}</span></div>`;
+  const fix = found ? '' : editBtn('q', q.id);            // wording is fixed from the question's own chapter
+  return `<div class="flip-h"><span class="qz-tags">${tag(kind)}${was}</span><span class="qz-tools">${tools}${fix}</span></div>`;
 }
 
 function quizMore(q){
@@ -272,10 +276,10 @@ function quizEnd({ c, s, cur, marks, questions, sc }){
   const redoLabel = u === 1 ? 'לחזור על השאלה שלא ידעתי' : `לחזור על ${nf.format(u)} שלא ידעתי`;
   const redo = u ? button(redoLabel, { ...BIG, orb: 'redo', attrs: { 'data-sess': 'redo' } }) : '';
   const hasNextSet = !s.mixed && s.si < s.sets.length - 1;
-  const onward = hasNextSet ? button(`למנה ${nf.format(s.si + 2)}`, { kind: 'ghost', wide: true, attrs: { 'data-sess': 'next' } }) : doneBox(c);
-  const toChapter = button('חזרה לפרק', { kind: 'link', wide: true, href: `#summary-${c.num}` });
+  const onward = hasNextSet ? button(`למנה ${nf.format(s.si + 2)}`, { kind: 'ghost', wide: true, attrs: { 'data-sess': 'next' } }) : c.found ? '' : doneBox(c);
+  const toChapter = button(c.found ? 'חזרה לתוצאות החיפוש' : 'חזרה לפרק', { kind: 'link', wide: true, href: quizHome(c) });
   return setResult({ title: quizEndTitle(s), sub: c.he, k, u, open, total: cur.length })
-    + chapterTally(sc, chapterSets(questions.length, marks)) + `<div class="qz-acts">${redo}${onward}${toChapter}</div>`;
+    + chapterTally(sc, chapterSets(questions.length, marks), c.found ? 'בכל השאלות שנמצאו' : undefined) + `<div class="qz-acts">${redo}${onward}${toChapter}</div>`;
 }
 
 /* ---------- the options sheet ---------- */
@@ -284,26 +288,63 @@ const RESET_CONFIRM = confirmBox({ text: 'למחוק את כל הסימונים 
   yes: { label: 'כן, לאפס', attrs: { 'data-reset': 'yes' } }, no: { label: 'ביטול', attrs: { 'data-reset': 'no' } } });
 
 /* which questions, which set (in ordered practice), random order, and clearing the chapter's marks */
-function quizSheet({ s, sc }){
+function quizSheet({ c, s, sc }){
   const counts = { all: sc.total, open: sc.open, u: sc.u, k: sc.k };
   const which = pickGrid({ name: 'filter', label: 'אילו שאלות', value: s.filter, options: FILTERS.map(([value, text]) => ({ value, text, count: counts[value] })) });
   const n = s.sets.length;
   const stepper = roundBtn('back', 'המנה הקודמת', { kind: 'soft', attrs: { 'data-setstep': -1, disabled: s.si <= 0 } })
     + roundBtn('next', 'המנה הבאה', { kind: 'soft', attrs: { 'data-setstep': 1, disabled: s.si >= n - 1 } });
   const sets = !s.mixed && n > 1 ? `<h3>מנה</h3>${ctlRow(`מנה ${nf.format(s.si + 1)} מתוך ${nf.format(n)}`, stepper)}` : '';
-  const reset = resetAsked ? RESET_CONFIRM : button('איפוס הסימונים בפרק', { kind: 'link danger', wide: true, attrs: { 'data-reset': 'ask' } });
+  const reset = c.found ? '' : resetAsked ? RESET_CONFIRM : button('איפוס הסימונים בפרק', { kind: 'link danger', wide: true, attrs: { 'data-reset': 'ask' } });
   return sheet({ title: 'אפשרויות תרגול', close: { 'data-sheet': 'close' }, rise: sheetRises,
     body: `<h3>אילו שאלות</h3>${which}${sets}<h3>סדר</h3>${switchRow('סדר אקראי', s.mixed, { 'data-shuffle': 1 })}${reset}` });
 }
 
 /* ---------- the screen ---------- */
 
+/* ---------- practising the questions that a search found ----------
+   The list is practised as if it were a chapter: FOUND stands in the chapter's place (chById, B.content), so the
+   screen works on it as it is. It is not a chapter of the book: it is in no list of chapters, its marks are kept
+   under each question's own chapter (core: foundMarks), and it has no summary, no "I finished" and no reset.
+   The figures of a question are brought when the question comes up. */
+const FOUND = 'find';
+let found = false;             // the practice on the screen is of found questions
+let firstAt = null;            // the found question to open on, until the practice is drawn
+
+/* items: [{ num, i, q }] (the chapter, the place in it, the question). at: the place in items of the question to
+   show first; without it the practice starts like any other */
+export function startFound({ title, items, at }){
+  chById[FOUND] = { num: FOUND, label: '', he: title, en: '', ready: true, found: true, nq: items.length, part: { num: '', he: '' } };
+  B.content[FOUND] = { units: [], qa: items.map(x => x.q), map: items.map(x => ({ num: x.num, i: x.i })) };
+  delete ui.sess[FOUND];
+  filter = 'all';
+  firstAt = at ?? null;
+  if (location.hash === `#quiz-${FOUND}`) render(); else location.hash = `#quiz-${FOUND}`;
+}
+/* the figures of the question on the screen. Returns false while they are on their way (the screen is drawn again when they arrive) */
+const filled = new WeakSet();
+function quizFoundFigs(q){
+  if (!q || filled.has(q) || !((q.figs && q.figs.length) || (q.mfigs && q.mfigs.length))) return true;
+  filled.add(q);
+  Store.fill(q).then(() => render(true)).catch(() => {});
+  return false;
+}
+
 function quiz(c){
+  found = !!c.found;
+  if (found && !B.content[c.num]) return `<main id="main" class="wrap qz" tabindex="-1"><p class="card empty">התרגול הזה נסגר.</p>${button('חזרה לחיפוש', { kind: 'ghost', wide: true, href: '#search' })}</main>`;
   if (!ensure(c)) return waitView(c, 'quiz');
   if (!qa(c.num).length) return navbar(c, 'quiz') + `<main id="main" class="wrap qz" tabindex="-1">${chapterHead(c, 'quiz')}<p class="card empty">אין עדיין שאלות בפרק הזה.</p>${doneBox(c)}</main>`;
+  if (found && firstAt != null) {            // opened from one result: that question comes first
+    const s0 = quizSession(c), at = firstAt;
+    firstAt = null;
+    if (s0.mixed) { s0.sets[0] = [at, ...s0.sets[0].filter(i => i !== at)]; s0.si = 0; s0.pos = 0; }
+    else { s0.si = Math.max(0, s0.sets.findIndex(set => set.includes(at))); s0.pos = Math.max(0, s0.sets[s0.si].indexOf(at)); }
+  }
   const v = quizViewState(c), { s, cur } = v;
   const atEnd = cur.length > 0 && s.pos >= cur.length;
   const shownId = cur.length && !atEnd ? v.questions[cur[s.pos]].id : null;
+  if (found && cur.length && !atEnd) quizFoundFigs(v.questions[cur[s.pos]]);
   if (ui.edit && !(ui.edit.kind === 'q' && ui.edit.id === shownId)) ui.edit = null;       // the form belongs to another question or screen
   if (atEnd) sheetOpen = false;
   const body = atEnd ? quizEndTop(v) + quizEnd(v)
@@ -592,7 +633,7 @@ function quizKey(e, r){
     button.click();
   };
   const onControl = ['BUTTON', 'A', 'SUMMARY'].includes(e.target.tagName);
-  if (e.key === 'Escape') location.hash = `#summary-${r.c.num}`;
+  if (e.key === 'Escape') location.hash = quizHome(r.c);
   else if (e.key === ' ' || e.key === 'Enter') { if (!onControl) press('[data-reveal]'); }
   else if (e.key === 'ArrowRight') press('[data-back]');
   else if (e.key === 'ArrowLeft') { if (!ui.edit && s.pos < quizCurrent(s).length) { e.preventDefault(); quizMove(s, 1); } }

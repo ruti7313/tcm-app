@@ -203,10 +203,33 @@ const forms = sec('הודעות וטפסים',
      <div class="acts">${U.button('שמירה')}${U.button('ביטול', { kind: 'tint' })}</div><p class="status">שורת מצב: שומרת…</p></form>`
   + lab('שאלת אישור', '.ask') + U.confirmBox({ text: 'למחוק את כל הסימונים בפרק הזה?', yes: { label: 'כן, לאפס' }, no: { label: 'ביטול' } }));
 
+const found = text => U.hitText([{ text: 'משפט לדוגמה שבו מופיעה ' }, { text, hit: true }, { text: ' באמצע השורה, ואחריה עוד כמה מילים…' }]);
+const search = sec('חיפוש',
+  lab('הסרגל של מסך החיפוש: יציאה ושדה. ריק, ועם טקסט וכפתור ניקוי', '.bar .sfield')
+  + stage('scrolled', U.searchBar()) + stage('scrolled', U.searchBar({ value: 'מילה לדוגמה' }))
+  + lab('מסנן של שלוש אפשרויות עם מספרים; אפשרות בלי תוצאות לא פעילה', '.seg.three')
+  + U.tabRow({ name: 'bank-tab', label: 'אילו תוצאות', value: 'all', options: [{ value: 'all', text: 'הכול', count: 24 }, { value: 'u', text: 'תקצירים', count: 24 }, { value: 'q', text: 'שאלות', count: 0 }] })
+  + lab('כותרת קטנה על הרקע, עם הערה או כפתור בסופה; שורת הסבר', '.sec-h · .sec-n')
+  + U.sectionHead('חיפושים אחרונים', U.button('לנקות', { kind: 'link' })) + U.sectionHead('מונחים קשורים', '<small>מופיעים יחד עם מונח לדוגמה</small>')
+  + `<p class="sec-n">מציגה תוצאות של <b>מונח לדוגמה</b>, המונח שבו האפליקציה משתמשת ל-<bdi>Sample term</bdi>.</p>`
+  + lab('מונחים ללחיצה', '.sugg .sugg-b') + U.termPills(['מונח ראשון', 'מונח שני', 'מונח שלישי ארוך יותר'].map(text => ({ text })))
+  + lab('כרטיס מונח', '.term') + U.termCard({ he: 'מונח לדוגמה', en: 'Sample term', zh: '例', pinyin: 'lì', facts: ['12 פרקים', '24 יחידות בתקצירים', '31 שאלות'] })
+  + lab('קבוצת תוצאות: תוצאה עם קטע וסימון, תוצאה עם תגית "ידעתי", ושורת "כל התוצאות"; מתחת לרשימה כפתור', '.found .hits .hit · .hl')
+  + U.foundGroup({ ic: 'book', title: 'בתקצירים', count: 24, rows: U.hitRow({ title: found('מילה'), where: 'פרק 3 · פרק לדוגמה', page: '12–14', snippet: found('מילה') })
+      + U.hitRow({ title: 'כותרת ארוכה לדוגמה שנשברת לשתי שורות כדי לראות איך היא נראית', where: 'פרק 4 · פרק לדוגמה', page: '20', snippet: found('מילה לדוגמה') }) + U.moreRow('כל 24 התוצאות בתקצירים') })
+  + U.foundGroup({ ic: 'cards', title: 'בשאלות ותשובות', count: 2, rows: U.hitRow({ title: found('מילה'), where: 'פרק 3 · פרק לדוגמה', mark: 'k' }) + U.hitRow({ title: found('מילה'), where: 'פרק 5 · פרק לדוגמה', mark: 'u' }),
+      after: U.button('לתרגל את 2 השאלות האלה', { wide: true, orb: 'go' }) })
+  + lab('רשימה בלי כותרת: שורות של שורה אחת (חיפוש אחרון, מונח מוצע)', '.hits .hit.line')
+  + U.foundGroup({ rows: U.lineRow({ ic: 'clock', html: 'חיפוש קודם לדוגמה' }) + U.lineRow({ ic: 'search', html: U.hitText([{ text: 'מונ', hit: true }, { text: 'ח לדוגמה' }]), end: '12 פרקים' }) })
+  + lab('בלי תוצאות: סימן, כותרת, הצעה למונח קרוב, ופתק שעומד על הרקע', '.nohit · .note.solo')
+  + U.noHits({ title: 'לא מצאתי "מילהשלאקיימת"', text: 'חיפשתי בכל התקצירים והשאלות שבמכשיר.' })
+  + U.message({ ic: 'search', title: 'מונח לדוגמה', text: 'אולי התכוונת למונח הזה', action: U.button('לחפש', { sm: true }) })
+  + U.noteBox(['רעיון ראשון לדוגמה', 'רעיון שני לדוגמה'], 'מה אפשר לנסות', { solo: true, ic: 'search' }));
+
 const lightbox = sec('הגדלת איור', lab('לחיצה על האיור פותחת אותו מוגדל; לחיצה נוספת מציגה אותו בגודל מלא. Escape סוגר', '.fig · .lb') + `<div class="card">${U.figsHtml(figs)}</div>`);
 
 document.getElementById('main').innerHTML = `<h1 class="large">בנק הרכיבים</h1><p class="sub">כל רכיב של האפליקציה, בכל המצבים שלו. הטקסטים כאן לדוגמה בלבד.</p>`
-  + materials + buttons + bars + stacks + progress + parts + summary + quiz + sheets + forms + lightbox
+  + materials + buttons + bars + stacks + progress + parts + summary + quiz + sheets + search + forms + lightbox
   + `<p class="foot">טקסט ישירות על הרקע, עם <a href="#main">קישור</a>.</p>`;
 document.getElementById('bank-status').textContent = 'מורידה את העדכון… 2 מתוך 5';
 U.initUi();

@@ -2,6 +2,7 @@
    The class names these functions produce are listed at the top of css/components.css; together they are the contract.
    Most functions here only turn the values they get into markup. The few that read the app's state say so. */
 import { B, ALL, state, ui, app, loading, isAdmin, score, syncNote } from './core.js';
+import { findRanges } from './find.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export const nf = new Intl.NumberFormat('he-IL');
@@ -34,6 +35,9 @@ const ICONS = {
   alert: '<path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/>',
   info: '<path d="M12 11v6M12 7.5V7"/><circle cx="12" cy="12" r="9"/>',
   clock: '<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  book: '<path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+  cards: '<rect x="3" y="7" width="14" height="13" rx="3"/><path d="M8 4h10a3 3 0 0 1 3 3v9"/>',
   gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
 };
 export function icon(name){ return `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`; }
@@ -82,8 +86,11 @@ export function viewSwitch(num, cur, s){
 }
 /* reads the app's state. Without a chapter: the home bar. With one: back, the chapter's name and the view switch */
 export function navbar(c, cur){
-  if (!c) return topBar({ title: B.title || 'יסודות הרפואה הסינית', end: (isAdmin() ? button('ניהול', { kind: 'ghost', sm: true, href: '#admin' }) : '') + roundBtn('gear', 'הגדרות ועדכונים', { href: '#settings' }) }) + syncNotice();
-  return topBar({ start: backBtn(), title: c.he, sub: c.label === 'מבוא' ? 'מבוא' : 'פרק ' + c.num, below: viewSwitch(c.num, cur, score(c.num)) }) + syncNotice();
+  const find = roundBtn('search', 'חיפוש בתקצירים ובשאלות', { href: '#search' });
+  if (!c) return topBar({ title: B.title || 'יסודות הרפואה הסינית', end: (isAdmin() ? button('ניהול', { kind: 'ghost', sm: true, href: '#admin' }) : '') + find + roundBtn('gear', 'הגדרות ועדכונים', { href: '#settings' }) }) + syncNotice();
+  /* a chapter that was opened from a search result goes back to the results */
+  const back = ui.from && ui.from.num === c.num ? backBtn('תוצאות החיפוש', '#search') : backBtn();
+  return topBar({ start: back, title: c.he, sub: c.label === 'מבוא' ? 'מבוא' : 'פרק ' + c.num, end: find, below: viewSwitch(c.num, cur, score(c.num)) }) + syncNotice();
 }
 
 /* ---------- the stacked card ---------- */
@@ -199,7 +206,8 @@ export function unitCard({ i, total, title, body = '', page = '', ref = '', edit
 /* running text from the light markdown of the content files */
 export function prose(text){ return `<div class="prose">${md(text)}</div>`; }
 export function pointList(items){ return `<ul class="pts">${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`; }
-export function noteBox(items, title = 'לזכור'){ return `<div class="note"><span class="orb sm" aria-hidden="true">${icon('pin')}</span><b>${esc(title)}</b>${pointList(items)}</div>`; }
+/* solo: the note stands on the backdrop, not inside a card. ic: the icon in its circle */
+export function noteBox(items, title = 'לזכור', { solo, ic = 'pin' } = {}){ return `<div class="note${solo ? ' solo' : ''}"><span class="orb sm" aria-hidden="true">${icon(ic)}</span><b>${esc(title)}</b>${pointList(items)}</div>`; }
 export function clinicBox(text){ return `<div class="clinic"><span class="orb sm" aria-hidden="true">${icon('clinic')}</span><div><b>בקליניקה</b><p>${esc(text)}</p></div></div>`; }
 /* tb: { header: [..], rows: [[..]] } */
 export function dataTable(tb){
@@ -302,12 +310,12 @@ export function setResult({ title, sub = '', k, u, open = 0, total }){
 }
 /* the whole chapter, on a glass: how many questions are marked, the line of knew / did not know, how many are left,
    and the chapter's sets. s: { k, u, total }. sets: [{ done, next }], in order; a chapter of one set shows no row */
-export function chapterTally(s, sets = []){
+export function chapterTally(s, sets = [], title = 'בפרק כולו'){
   const marked = s.k + s.u, part = n => pf.format(s.total ? n / s.total : 0);
   const one = (set, j) => set.done ? `<i class="done">${icon('check')}</i>` : `<i${set.next ? ' class="next"' : ''}>${nf.format(j + 1)}</i>`;
   const done = sets.filter(set => set.done).length;
   const row = sets.length > 1 ? `<div class="rounds num" role="img" aria-label="מנות בפרק: ${done} מתוך ${sets.length} הושלמו">${sets.map(one).join('')}</div>` : '';
-  return `<section class="tally glass" aria-label="בפרק כולו"><div class="tally-h"><b>בפרק כולו</b><span class="num">סימנת ${nf.format(marked)} מתוך ${nf.format(s.total)} שאלות</span></div>
+  return `<section class="tally glass" aria-label="${esc(title)}"><div class="tally-h"><b>${esc(title)}</b><span class="num">סימנת ${nf.format(marked)} מתוך ${nf.format(s.total)} שאלות</span></div>
     ${scoreBar(s, { onBg: true })}<div class="pline-l on-bg num" aria-hidden="true"><span class="k">ידעתי ${part(s.k)}</span><span class="u">לא ידעתי ${part(s.u)}</span><span class="o">נשארו ${nf.format(s.total - marked)}</span></div>${row}</section>`;
 }
 
@@ -337,6 +345,82 @@ export function pickGrid({ name, label, options, value }){
 export function ctlRow(label, end){ return `<div class="ctl"><span class="num" aria-live="polite">${esc(label)}</span><span class="ctl-e">${end}</span></div>`; }
 /* a row that is a switch: the whole row is the button */
 export function switchRow(label, on, attrs){ return `<button class="ctl" role="switch" aria-checked="${!!on}"${attrsOf({ type: 'button', ...attrs })}><span>${esc(label)}</span><i class="switch" aria-hidden="true"></i></button>`; }
+
+/* ---------- search ---------- */
+/* The bar of the search screen: the way out, and the field. value: what is typed. The field is the only control
+   that stays on the page while the results under it change (the screen redraws the results, not the bar) */
+export function searchBar({ value = '', back = '#home', hint = 'חיפוש בתקצירים ובשאלות' } = {}){
+  const field = `<div class="sfield" role="search">${icon('search')}<input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(hint)}" placeholder="${esc(hint)}" value="${esc(value)}">${roundBtn('x', 'לנקות את החיפוש', { kind: 'soft', cls: 'sfield-x', attrs: { 'data-clear': 1, hidden: !value } })}</div>`;
+  return `<header class="bar"><div class="bar-in"><div class="bar-r">${roundBtn('x', 'סגירת החיפוש', { href: back })}${field}</div></div></header>`;
+}
+/* a choice of one among three, on the backdrop, each with a count. name: each button carries data-<name>="<value>" */
+export function tabRow({ name, label, options, value }){
+  return `<div class="seg three num" role="group" aria-label="${esc(label)}">${options.map(o => `<button type="button" data-${esc(name)}="${esc(o.value)}" aria-pressed="${String(o.value) === String(value)}"${o.count === 0 ? ' disabled' : ''}><span>${esc(o.text)}</span><small>${nf.format(o.count)}</small></button>`).join('')}</div>`;
+}
+/* text with the found words marked. parts: [{ text, hit }] (findSnippet) */
+export function hitText(parts){ return parts.map(p => (p.hit ? `<mark class="hl">${esc(p.text)}</mark>` : esc(p.text))).join(''); }
+/* a small heading on the backdrop, with a note or a button (markup) at its end */
+export function sectionHead(title, end = ''){ return `<div class="sec-h"><h2>${esc(title)}</h2>${end}</div>`; }
+/* terms to press, as glass pills on the backdrop. items: [{ text, attrs }] */
+export function termPills(items){ return `<div class="sugg">${items.map(x => `<button class="sugg-b glass" type="button"${attrsOf(x.attrs)}>${esc(x.text)}</button>`).join('')}</div>`; }
+/* a group of results: a glass with its name and count, and the rows on one light sheet. rows and after are markup
+   (hitRow, lineRow, moreRow; after: a button under the sheet). Without a title it is the sheet alone. */
+export function foundGroup({ ic, title = '', count, rows, after = '' }){
+  const list = `<ul class="hits">${rows}</ul>`;
+  if (!title) return list;
+  return `<section class="found glass" aria-label="${esc(title)}"><div class="found-h"><span class="found-i" aria-hidden="true">${icon(ic)}</span><h2>${esc(title)}</h2>${count != null ? `<span class="num">${nf.format(count)}</span>` : ''}</div>${list}${after}</section>`;
+}
+/* one result. title and snippet are markup (hitText); where is text (the chapter); page reads left to right ("44–45"); mark: 'k' / 'u' */
+export function hitRow({ title, where = '', page = '', snippet = '', mark = '', attrs }){
+  const was = mark ? tag({ k: 'ידעתי', u: 'לא ידעתי' }[mark], mark) : '';
+  return `<li class="hit"><button type="button"${attrsOf(attrs)}><b>${title}</b><span class="hit-m num">${was}<span>${esc(where)}${page ? ` · עמ' <span dir="ltr">${esc(page)}</span>` : ''}</span></span>${snippet ? `<span class="hit-s">${snippet}</span>` : ''}</button></li>`;
+}
+/* a one-line row: an icon, text (markup) and a small note at the end. For recent searches and offered terms */
+export function lineRow({ ic, html, end = '', attrs }){
+  return `<li class="hit line"><button type="button"${attrsOf(attrs)}>${icon(ic)}<span>${html}</span>${end ? `<small class="num">${esc(end)}</small>` : ''}</button></li>`;
+}
+/* the last row of a group: "all 166 results" */
+export function moreRow(label, attrs){ return `<li class="hit more"><button class="num" type="button"${attrsOf(attrs)}><span>${esc(label)}</span>${icon('next')}</button></li>`; }
+/* a term in all its names, and where it appears. facts: short texts, shown as tags */
+export function termCard({ he, en = '', zh = '', pinyin = '', facts = [] }){
+  const names = [en && `<span translate="no" lang="en" dir="ltr">${esc(en)}</span>`, (zh || pinyin) && `<span translate="no" dir="ltr">${zh ? `<span lang="zh">${esc(zh)}</span> ` : ''}${pinyin ? `<span lang="zh-Latn">${esc(pinyin)}</span>` : ''}</span>`].filter(Boolean).join(' · ');
+  return `<section class="term glass milk" aria-label="מונח: ${esc(he)}"><span class="eyebrow">מונח</span><h2>${esc(he)}</h2>${names ? `<p class="term-o">${names}</p>` : ''}<div class="term-f num">${facts.map(f => tag(f)).join('')}</div></section>`;
+}
+/* nothing was found: a sign, a title and a line under it, on the backdrop */
+export function noHits({ title, text = '' }){
+  return `<div class="nohit" role="status"><span class="nohit-i" aria-hidden="true">${icon('search')}</span><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}</div>`;
+}
+/* Marks the found words in text that is already on the page (a unit that was opened from a result). The text of
+   every block is searched as a whole, so a match that crosses a bold word is found; then each piece of it is wrapped
+   where it lies. Returns the first mark, for scrolling to it. */
+export function markHits(root, query, loose){
+  const BLOCK = 'p,li,h1,h2,h3,td,th,figcaption,blockquote,.word,.apoint-h';
+  const groups = new Map(), walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walker.nextNode());) {
+    const box = n.parentElement.closest(BLOCK);
+    if (!box || n.parentElement.closest('button,form,.hl')) continue;
+    if (!groups.has(box)) groups.set(box, []);
+    groups.get(box).push(n);
+  }
+  let first = null;
+  for (const nodes of groups.values()) {
+    const ranges = findRanges(nodes.map(n => n.data).join(''), query, { loose });
+    if (!ranges.length) continue;
+    let start = 0;
+    const cuts = nodes.map(n => { const from = start; start += n.data.length; return { n, from, to: start }; });
+    for (const { n, from, to } of cuts.reverse()) {
+      for (const [a, b] of ranges.slice().reverse()) {
+        const s = Math.max(a, from) - from, e = Math.min(b, to) - from;
+        if (e <= s) continue;
+        const piece = n.splitText(s); piece.splitText(e - s);
+        const mark = document.createElement('mark'); mark.className = 'hl';
+        piece.replaceWith(mark); mark.append(piece);
+        first = mark;
+      }
+    }
+  }
+  return root.querySelector('.hl') || first;
+}
 
 /* ---------- messages and forms ---------- */
 /* kind: '' (news: something to download) / ok / err / info / wait (loading). action: markup for a button.
@@ -413,7 +497,8 @@ export function watchHead(){
 }
 let lastSig = '';
 export function afterRender(r){
-  document.title = r.view === 'home' ? (B.title || 'יסודות הרפואה הסינית') : r.view === 'settings' ? 'הגדרות ועדכונים' : r.view === 'admin' ? 'ניהול' : `פרק ${r.c.num}: ${r.c.he} · ${r.view === 'quiz' ? 'שאלות' : 'תקציר'}`;
+  document.title = r.view === 'home' ? (B.title || 'יסודות הרפואה הסינית') : r.view === 'settings' ? 'הגדרות ועדכונים' : r.view === 'admin' ? 'ניהול' : r.view === 'search' ? 'חיפוש'
+    : r.c.found ? `${r.c.he} · שאלות` : `פרק ${r.c.num}: ${r.c.he} · ${r.view === 'quiz' ? 'שאלות' : 'תקציר'}`;
   const sig = r.view + (r.c ? r.c.num : '');
   if (lastSig && sig !== lastSig) document.getElementById('main')?.focus({ preventScroll: true });
   lastSig = sig;

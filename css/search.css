@@ -1,0 +1,6 @@
+/* Search screen: layout only. Every piece of it is a shared component (css/components.css). */
+
+/* the results start right under the bar, which on this screen holds the field */
+.find{padding-top:calc(var(--bar-rest) + env(safe-area-inset-top))}
+.find .seg{margin-top:var(--s-4)}
+.find .banner+.note,.find .nohit+.note{margin-top:var(--s-28)}

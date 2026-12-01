@@ -53,6 +53,15 @@
                     .picks .pick (a choice of one, with a count) · .ctl .ctl-e (a row: a label and its controls)
                     · .switch (inside a .ctl that is a button with role="switch")
                     ui: pickGrid(), ctlRow(), switchRow()
+   Search           .sfield .sfield-x (the field, inside .bar)                                       ui: searchBar()
+                    .seg.three (a choice of one among three, with counts: buttons, not links)        ui: tabRow()
+                    .sec-h (a small heading on the backdrop) · .sec-n (a line of explanation)        ui: sectionHead()
+                    .sugg .sugg-b (terms to press, glass pills)                                      ui: termPills()
+                    .found .found-h .found-i (a group of results) · .hits .hit (+ .line, .more) .hit-m .hit-s
+                    ui: foundGroup(), hitRow(), lineRow(), moreRow()
+                    .hl (the found words, marked: in a result, and in a unit opened from a result)   ui: hitText(), markHits()
+                    .term .term-o .term-f (a term in all its names)                                  ui: termCard()
+                    .nohit .nohit-i (nothing was found) · .note.solo (a note on the backdrop)        ui: noHits()
    Messages, forms  .banner (+ .ok .err .info .wait) .banner-tx .banner-st · .lbl .inp .ta · .ask · .status
                     ui: message(), syncNotice(), field(), confirmBox()
                     .edit-b .edit-f (wording fixes, admin only)                                      ui: editBtn(), editForm()
@@ -74,7 +83,7 @@
 
 /* ---------- small helpers ---------- */
 summary,label,[role="button"]{touch-action:manipulation}
-.btn,.rbtn,summary,.seg a,.back{-webkit-user-select:none;user-select:none}
+.btn,.rbtn,summary,.seg a,.seg button,.back{-webkit-user-select:none;user-select:none}
 .num{font-variant-numeric:tabular-nums}
 .en{color:var(--label-3);font-size:.86em;unicode-bidi:isolate}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -120,7 +129,7 @@ summary,label,[role="button"]{touch-action:manipulation}
 .btn.sm.lead{padding-inline-start:var(--s-6)}
 .btn.sm.trail{padding-inline-end:var(--s-6)}
 .btn.big .orb{width:var(--orb-lg);height:var(--orb-lg)}
-.btn:active,.rbtn:active,.seg a:active,.back:active{transform:scale(.97)}
+.btn:active,.rbtn:active,.seg a:active,.seg button:active,.back:active{transform:scale(.97)}
 .btn:disabled,.rbtn:disabled{opacity:.45;cursor:default;transform:none}
 /* a file button: the hidden file input stays inside the pill, and the pill shows the focus ring for it */
 .file{overflow:hidden}
@@ -178,8 +187,8 @@ summary,label,[role="button"]{touch-action:manipulation}
 
 /* the summary / questions switch: a dark well in the bar, a light one inside a card */
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-4);border-radius:var(--r-22);background:var(--glass-well);box-shadow:var(--shadow-well)}
-.seg a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-4);min-height:var(--tap);border-radius:var(--r-22);color:var(--on-bg);text-decoration:none;font-weight:var(--fw-500);font-size:var(--fs-15);transition:transform var(--t-120) var(--ease-out),background-color var(--t-160) ease}
-.seg a[aria-current="page"]{background:var(--milk-solid);color:var(--label);font-weight:var(--fw-600);box-shadow:var(--shadow-sm)}
+.seg a,.seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-4);min-height:var(--tap);border-radius:var(--r-22);color:var(--on-bg);text-decoration:none;font-weight:var(--fw-500);font-size:var(--fs-15);transition:transform var(--t-120) var(--ease-out),background-color var(--t-160) ease}
+.seg a[aria-current="page"],.seg button[aria-pressed="true"]{background:var(--milk-solid);color:var(--label);font-weight:var(--fw-600);box-shadow:var(--shadow-sm)}
 .stack .seg{margin-top:var(--s-16);padding:var(--s-4);border-radius:var(--r-26);background:var(--fill);box-shadow:var(--ring-line)}
 .stack .seg a{color:var(--label);font-size:var(--fs-16)}
 .stack .seg a[aria-current="page"]{background:var(--ink);color:var(--on-strong);box-shadow:var(--ink-shadow)}
@@ -576,6 +585,64 @@ button.ctl{cursor:pointer}
 [aria-checked="true"] .switch{background:var(--tint)}
 [aria-checked="true"] .switch::after{inset-inline-start:calc(100% - 26px - var(--s-3))}
 
+/* ---------- search ---------- */
+/* the field, inside the bar: an opaque light pill, so the typed text never sits on glass */
+.sfield{flex:1;min-width:0;display:flex;align-items:center;gap:var(--s-8);min-height:var(--tap);padding-inline:var(--s-14) var(--s-6);border-radius:var(--r-22);background:var(--milk-solid);color:var(--label);box-shadow:var(--shadow-sm);--focus:var(--focus-on-light)}
+.sfield>.ic{color:var(--label-3)}
+.sfield input{flex:1;min-width:0;height:var(--tap);padding:0;border:0;background:transparent;color:inherit;font:inherit;font-size:var(--fs-17);font-weight:var(--fw-500);outline:none}
+.sfield input::placeholder{color:var(--label-3);font-size:var(--fs-16);font-weight:var(--fw-400)}
+.sfield:focus-within{outline:2px solid var(--on-bg);outline-offset:0}
+.sfield-x{width:var(--orb-sm);height:var(--orb-sm)}
+.sfield-x .ic{width:var(--ic-sm);height:var(--ic-sm)}
+.sfield-x[hidden]{display:none}
+/* a choice of one among three, with counts */
+.seg.three{grid-template-columns:repeat(3,1fr);padding:var(--s-4);border-radius:var(--r-26)}
+.seg button{flex-direction:row;gap:var(--s-6);border:0;background:transparent;font-family:inherit;cursor:pointer}
+.seg button:disabled{opacity:.5;cursor:default}
+.seg small{font-size:var(--fs-13);font-weight:var(--fw-400)}
+.sec-h{display:flex;justify-content:space-between;align-items:center;gap:var(--s-12);min-height:var(--orb-sm);margin:var(--s-22) 0 var(--s-8);font-size:var(--fs-15);font-weight:var(--fw-500)}
+.sec-h h2{font:inherit}
+.sec-h small{font-size:var(--fs-13);font-weight:var(--fw-400);color:var(--on-bg-2);text-align:end}
+.sec-h .btn{min-height:var(--orb-sm);font-size:var(--fs-13)}
+.sec-n{margin:var(--s-12) 0 0;font-size:var(--fs-14);line-height:1.5}
+.sugg{display:flex;flex-wrap:wrap;gap:var(--s-8)}
+.sugg-b{min-height:var(--tap);padding:0 var(--s-16);border:0;border-radius:var(--r-22);font-size:var(--fs-14);font-weight:var(--fw-500);cursor:pointer;transition:transform var(--t-120) var(--ease-out)}
+.sugg-b:active{transform:scale(.97)}
+/* a group of results: a glass that holds the rows on one light sheet */
+.found{margin-top:var(--s-12);padding:0 var(--s-6) var(--s-6);border-radius:var(--r-32)}
+.found-h{display:flex;align-items:center;gap:var(--s-10);min-height:var(--h-btn);padding-inline:0 var(--s-10)}
+.found-i{flex:none;display:grid;place-items:center;width:var(--orb-sm);height:var(--orb-sm);margin:var(--s-6);border-radius:50%;background:var(--card);color:var(--label)}
+.found-h h2{flex:1;min-width:0;font-size:var(--fs-16);font-weight:var(--fw-500);line-height:1.3}
+.found-h .num{flex:none;font-size:var(--fs-13)}
+.found>.btn{margin-top:var(--s-6)}
+.hits{list-style:none;margin:0;padding:0;border-radius:var(--r-26);overflow:hidden;background:var(--milk-solid);color:var(--label);box-shadow:var(--shadow-sm);--focus:var(--focus-on-light)}
+.hit+.hit{border-top:1px solid var(--sep)}
+.hit>button{display:block;width:100%;padding:var(--s-12) var(--s-16) var(--s-14);border:0;background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer;-webkit-user-select:text;user-select:text}
+.hit>button:focus-visible{outline-offset:-3px;border-radius:var(--r-26)}
+.hit b{display:block;font-weight:var(--fw-600);font-size:var(--fs-16);line-height:1.35;overflow-wrap:anywhere}
+.hit-m{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-8);margin-top:var(--s-3);font-size:var(--fs-13);line-height:1.5;color:var(--label-3)}
+.hit-m .tag{min-height:var(--s-24)}
+.hit-s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:var(--s-6);font-size:var(--fs-15);line-height:1.55;color:var(--label-2)}
+.hit.line>button{display:flex;align-items:center;gap:var(--s-12);min-height:var(--h-btn);padding-block:var(--s-8);font-size:var(--fs-16)}
+.hit.line .ic{color:var(--label-3)}
+.hit.line span{flex:1;min-width:0;overflow-wrap:anywhere}
+.hit.line small{flex:none;font-size:var(--fs-13);color:var(--label-3);white-space:nowrap}
+.hit.more>button{display:flex;align-items:center;justify-content:space-between;gap:var(--s-12);min-height:var(--orb-lg);padding-block:var(--s-8);font-size:var(--fs-14);font-weight:var(--fw-600);color:var(--tint)}
+.hl{padding:0 var(--s-2);border-radius:var(--r-6);background:var(--hl);color:inherit;font-weight:var(--fw-600);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.term{margin-top:var(--s-12);padding:var(--s-14) var(--s-16) var(--s-16);border-radius:var(--r-28)}
+.term .eyebrow{color:var(--tint)}
+.term h2{margin-top:var(--s-2);font-size:var(--fs-21);font-weight:var(--fw-600);line-height:1.3;overflow-wrap:anywhere}
+.term-o{margin:var(--s-2) 0 0;font-size:var(--fs-14);color:var(--label-2)}
+.term-f{display:flex;flex-wrap:wrap;gap:var(--s-6);margin-top:var(--s-10)}
+.term-f .tag{box-shadow:var(--ring-line);color:var(--label-2)}
+.nohit{margin-top:var(--s-28);text-align:center}
+.nohit-i{display:grid;place-items:center;width:var(--s-112);height:var(--s-112);margin:0 auto;border-radius:50%;border:var(--line) dashed var(--on-bg-line)}
+.nohit-i .ic{width:var(--sign);height:var(--sign);stroke-width:1.25}
+.nohit h2{margin-top:var(--s-16);font-size:var(--fs-27);font-weight:var(--fw-300);line-height:1.25;overflow-wrap:anywhere}
+.nohit p{margin:var(--s-6) 0 0;font-size:var(--fs-15);color:var(--on-bg-2)}
+/* a note that stands on the backdrop, not inside a card */
+.note.solo{color:var(--label);text-align:start}
+
 /* ---------- messages and forms ---------- */
 .banner{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-8) var(--s-12);margin:var(--s-16) 0 0;padding:var(--s-14);border-radius:var(--r-26);background:var(--milk-solid);color:var(--label);box-shadow:var(--milk-shadow);font-size:var(--fs-14);line-height:1.4}
 .banner-tx{flex:1 1 120px;min-width:0;overflow-wrap:anywhere}
@@ -618,7 +685,7 @@ button.ctl{cursor:pointer}
   .part-h:hover .part-t{text-decoration:underline}
 }
 @media (prefers-reduced-motion:reduce){
-  .btn:active,.rbtn:active,.seg a:active,.back:active,.fig:active,.mark:active,.choice:not([aria-disabled]):active{transform:none}
+  .btn:active,.rbtn:active,.seg a:active,.seg button:active,.sugg-b:active,.back:active,.fig:active,.mark:active,.choice:not([aria-disabled]):active{transform:none}
   .flip-in,.flip.on .flip-in,.flip-b{transform:none}
   .flip [inert]{visibility:hidden}
   .flip-sw{transform:none}
@@ -644,6 +711,6 @@ button.ctl{cursor:pointer}
   .scrolled .bar-in::before,.dock .glass,.dock .btn.milk,.dock .btn.ghost,.lb{-webkit-backdrop-filter:none;backdrop-filter:none}
   .lb{background:var(--scrim-solid)}
   .seg,.pline.on-bg{background:var(--ink-solid)}
-  .card,.chaps,.banner,.ask,.sheet-in,.pick,.ctl{outline:1px solid var(--label)}
+  .card,.chaps,.hits,.sfield,.banner,.ask,.sheet-in,.pick,.ctl{outline:1px solid var(--label)}
   .glass,.btn,.rbtn{outline:1px solid currentColor}
 }

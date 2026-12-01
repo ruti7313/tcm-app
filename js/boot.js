@@ -7,6 +7,7 @@ import { startApp } from './core.js';
 import './home.js';
 import './summary.js';
 import './quiz.js';
+import './search.js';
 import './settings.js';
 import './admin.js';
 
@@ -24,7 +25,7 @@ import './admin.js';
   if (!idx && signedIn && await fetchContent(signedIn.code)) idx = await Store.index().catch(() => null);
   if (!idx) { noContent(navigator.onLine === false ? 'אין חיבור לאינטרנט. ההורדה הראשונה של התוכן צריכה אינטרנט.' : 'הורדת התוכן לא הצליחה. כדאי לנסות שוב, ואם זה חוזר לפנות לרותי.'); return; }
   const prog = await Store.progress().catch(() => null);
-  const B = { parts: idx.parts, content: {}, title: idx.title, subtitle: idx.subtitle, date: idx.date, version: idx.version, notes: idx.notes, nq: idx.nq, progress: prog };
+  const B = { parts: idx.parts, content: {}, title: idx.title, subtitle: idx.subtitle, date: idx.date, version: idx.version, notes: idx.notes, names: idx.names || [], nq: idx.nq, progress: prog };
   startApp(B);
   if (hosted && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   try { navigator.storage?.persist?.(); } catch (e) {}
