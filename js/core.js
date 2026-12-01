@@ -52,7 +52,7 @@ function setSyncNote(text){ if (text === syncNote) return; syncNote = text; rend
 export let user = null;
 function progSummary(){
   const T = totals(), chapters = {};
-  ALL.forEach(c => { const s = score(c.num); if (s.k || s.u || state.learned[c.num]) chapters[c.num] = [s.k, s.u, s.total, state.learned[c.num] ? 1 : 0]; });
+  ALL.forEach(c => { const s = score(c.num); if (s.k || s.u || state.learned[c.num] || c.num in state.ans || c.num in state.learned) chapters[c.num] = [s.k, s.u, s.total, state.learned[c.num] ? 1 : 0]; });
   const r = parse(), last = r.c ? (r.c.label === 'מבוא' ? 'מבוא חלק ' + r.c.part.num : 'פרק ' + r.c.num) : (localStorage.getItem('tcm-last') || '');
   if (r.c) localStorage.setItem('tcm-last', last);
   return { learned: T.learned, k: T.qK, u: T.qU, last, chapters };
@@ -176,7 +176,19 @@ export function startApp(b){
       if (r.ok && r.edits && setEdits(r.edits)) render(true);
       if (r.ok) { if (!!r.admin !== !!user.admin) { user.admin = !!r.admin; localStorage.setItem(USER_KEY, JSON.stringify(user)); render(true); } if (r.latest && vnum(r.latest.version) > vnum(B.version)) window.dispatchEvent(new CustomEvent('tcm-remote-update', { detail: r.latest })); }
       if (!r.ok) { if (r.error === 'bad-code') setSyncNote(BLOCKED); return; }
-      if (r.progress && (r.progress.t || 0) > (state.t || 0)) { state = norm(mergeProgress(state, r.progress)); try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} Store.saveProgress(state).catch(() => {}); render(true); }
+      /* always merge with the server's copy: what another device saved is added here even when this device has newer
+         changes of its own, and the merged result is what goes back to the server */
+      if (r.progress) {
+        const mine = JSON.stringify([state.learned, state.ans]), serverIsOlder = (r.progress.t || 0) < (state.t || 0);
+        const merged = norm(mergeProgress(state, r.progress));
+        if (JSON.stringify([merged.learned, merged.ans]) !== mine) {
+          state = merged;
+          try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {}
+          Store.saveProgress(state).catch(() => {});
+          if (serverIsOlder) localStorage.setItem('tcm-dirty', '1');
+          render(true);
+        }
+      }
       if (localStorage.getItem('tcm-dirty')) pushNow();
     }).catch(() => {});
   }
