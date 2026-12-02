@@ -1,5 +1,5 @@
 /* Settings screen: content version and updates, the account, progress backup, installing on the device. */
-import { B, state, user, LS, norm, setState, save, render, totals, pushNow, installedMsg, remoteUpd, registerScreen, onClick } from './core.js';
+import { B, state, user, LS, norm, setState, save, render, parse, totals, pushNow, installedMsg, remoteUpd, contentUpdate, registerScreen, onClick } from './core.js';
 import { USER_KEY } from './sync.js';
 import { Store } from './store.js';
 import { installPack, downloadLatest } from './pack.js';
@@ -28,9 +28,9 @@ function noticesHtml(){
   const installed = installedMsg && installedMsg.was
     ? message({ kind: 'ok', text: `התוכן עודכן לגרסה של ${installedMsg.date}. ההתקדמות שלך נשמרה.${installedMsg.notes ? ` מה חדש: ${installedMsg.notes}` : ''}` })
     : '';
-  const waiting = remoteUpd
-    ? message({ title: 'יש גרסת תוכן חדשה', text: remoteUpd.date || '', action: button('להוריד ולהתקין', { sm: true, attrs: { 'data-set': 'remote' } }) })
-    : '';
+  const waiting = !remoteUpd ? ''
+    : contentUpdate.state === 'err' ? message({ title: 'יש גרסת תוכן חדשה', text: `${remoteUpd.date || ''} ההורדה לא הצליחה.`.trim(), action: button('להוריד ולהתקין', { sm: true, attrs: { 'data-set': 'remote' } }) })
+    : message({ kind: 'wait', title: 'תוכן חדש יורד למכשיר', text: 'הסימונים שלך נשארים. ההתקדמות של ההורדה מופיעה למטה, ב"גרסת התוכן".' });
   return installed + waiting;
 }
 function contentSection(T){
@@ -41,7 +41,7 @@ function contentSection(T){
     <h3>עדכון תוכן</h3>
     <p>קיבלת קובץ עדכון (מסתיים ב-<span dir="ltr">.tcm</span>)? בוחרים אותו כאן. התוכן מתחלף, וכל הסימונים שלך (ידעתי / לא ידעתי, פרקים שלמדתי) נשארים.</p>
     <div class="acts">${fileBtn('בחירת קובץ עדכון', { id: 'packFile' })}</div>
-    <div class="status set-note" id="packStatus" aria-live="polite"></div>
+    <div class="status set-note" id="packStatus" aria-live="polite">${esc(contentUpdate.state === 'run' ? contentUpdate.said : '')}</div>
   </section>`;
 }
 function accountSection(){
@@ -174,6 +174,27 @@ async function installFromServer(button){
   try { await (user ? downloadLatest(user.code, status) : downloadSiteContent(status)); location.reload(); }
   catch (x) { await installFailed(x, status); button.disabled = false; }
 }
+
+/* New content on the server comes down and is installed by itself, with nothing to press. The page starts again
+   with the new content at once when she is on the home or the settings screen; in the middle of a chapter it waits
+   for her next move to another screen, so nothing is taken from under her. A download that failed leaves the old
+   content in place and a button to try again. */
+function restartWhenFree(){
+  const view = parse().view;
+  if (view === 'home' || view === 'settings') { location.reload(); return; }
+  window.addEventListener('hashchange', () => location.reload(), { once: true });
+}
+async function installBySelf(){
+  if (contentUpdate.state === 'run' || contentUpdate.state === 'done') return;
+  contentUpdate.state = 'run'; contentUpdate.said = '';
+  const line = { set textContent(text){ contentUpdate.said = text; const shown = byId('packStatus'); if (shown) shown.textContent = text; } };
+  try {
+    await (user ? downloadLatest(user.code, line) : downloadSiteContent(line));
+    contentUpdate.state = 'done';
+    restartWhenFree();
+  } catch (x) { contentUpdate.state = 'err'; contentUpdate.said = ''; render(true); }
+}
+window.addEventListener('tcm-remote-update', () => { installBySelf(); });
 
 /* ---------- events ---------- */
 const ACTIONS = {

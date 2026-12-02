@@ -156,6 +156,8 @@ export async function chapterText(num){ return applyEdits(num, await Store.get('
 /* ---------- content update notices ---------- */
 export let installedMsg = null; try { installedMsg = JSON.parse(sessionStorage.getItem('tcm-installed') || 'null'); sessionStorage.removeItem('tcm-installed'); } catch (e) {}
 export let remoteUpd = null;
+/* a content update that comes down by itself (settings.js runs it): '' / run / done / err, and its line of progress */
+export const contentUpdate = { state: '', said: '' };
 export function isAdmin(){ return !!(user && user.admin); }
 
 /* ---------- screens and the router ---------- */

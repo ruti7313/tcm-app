@@ -424,11 +424,11 @@ export function markHits(root, query, loose){
 
 /* ---------- messages and forms ---------- */
 /* kind: '' (news: something to download) / ok / err / info / wait (loading). action: markup for a button.
-   status: the id of a line under the text, for the progress and the outcome of the action.
-   Announced to screen readers when it appears */
-export function message({ title = '', text = '', kind = '', ic, action = '', status = '' }){
+   status: the id of a line under the text, for the progress and the outcome of the action; said: what the line
+   says when it is drawn. Announced to screen readers when it appears */
+export function message({ title = '', text = '', kind = '', ic, action = '', status = '', said = '' }){
   const sign = ic || { ok: 'check', err: 'alert', info: 'info', wait: 'clock' }[kind] || 'download';
-  const line = status ? `<p class="status banner-st" id="${esc(status)}" aria-live="polite"></p>` : '';
+  const line = status ? `<p class="status banner-st" id="${esc(status)}" aria-live="polite">${esc(said)}</p>` : '';
   return `<div class="banner${kind ? ' ' + kind : ''}" role="status"><span class="orb" aria-hidden="true">${icon(sign)}</span><div class="banner-tx">${title ? `<b>${esc(title)}</b>` : ''}<span>${esc(text)}</span></div>${action}${line}</div>`;
 }
 /* reads the app's state: a message that must be seen on every screen */

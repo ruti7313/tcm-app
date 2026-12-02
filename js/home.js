@@ -1,5 +1,5 @@
 /* Home screen: where to continue, overall progress, and the chapters by part. */
-import { B, state, user, syncNote, isAdmin, totals, nextUp, score, level, remoteUpd, registerScreen } from './core.js';
+import { B, state, user, syncNote, isAdmin, totals, nextUp, score, level, remoteUpd, contentUpdate, installedMsg, registerScreen } from './core.js';
 import { esc, navbar, button, tag, message, stackCard, chapterNums, meters, partBox, chapterItem } from './ui.js';
 
 /* ---------- which parts are open ----------
@@ -24,11 +24,17 @@ document.addEventListener('toggle', e => {
 }, true);
 
 /* ---------- the top of the screen ---------- */
+/* New content comes down and is installed by itself; the learner only sees that it is happening, and afterwards
+   that it happened. Only when it failed is there a button, to try again. */
 function updateBanner(){
-  if (!remoteUpd) return '';
-  const text = [remoteUpd.date, remoteUpd.notes].filter(Boolean).join(' · ');
-  const install = button('להתקין', { sm: true, attrs: { 'data-set': 'remote' } });
-  return message({ title: 'יש עדכון תוכן חדש', text, action: install, status: 'packStatus' });
+  const done = installedMsg && installedMsg.was ? message({ kind: 'ok', text: `התוכן עודכן לגרסה של ${installedMsg.date}. הסימונים שלך נשארו.` }) : '';
+  if (!remoteUpd) return done;
+  if (contentUpdate.state === 'err') {
+    const again = button('לנסות שוב', { sm: true, attrs: { 'data-set': 'remote' } });
+    return message({ kind: 'err', title: 'עדכון התוכן לא ירד', text: 'התוכן הקודם נשאר במכשיר, ואפשר להמשיך ללמוד.', action: again, status: 'packStatus' });
+  }
+  const what = [remoteUpd.date, remoteUpd.notes].filter(Boolean).join(' · ');
+  return message({ kind: 'wait', title: 'תוכן חדש יורד למכשיר', text: `${what ? what + '. ' : ''}הסימונים שלך נשארים, ואפשר להמשיך ללמוד בינתיים.`, status: 'packStatus', said: contentUpdate.said });
 }
 /* the card of the chapter to continue from; the two cards behind it carry the numbers of the chapters after it */
 function continueCard(nx){
